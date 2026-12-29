@@ -58,7 +58,7 @@ const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } c
 /* level 0..19: the track's theme, made longer, faster and nastier the higher you go */
 const LEVELS = LEAGUES.flatMap((g, l) => RACES.map((r, t) => {
   const n = l * 5 + t;
-  return { ...r, ...RULES.level(n), label: `${g.n} ${t + 1}`, sp: 1 + .38 * (n / 19) ** .8, dm: .5 + n * .12, tough: 1 + n * .09, hold: .79 + n * .007, dig: 6.8 - n * .17,
+  return { ...r, ...RULES.level(n), label: `${g.n} ${t + 1}`, sp: 1 + .38 * (n / 19) ** .8, dm: .5 + n * .06, tough: 1 + n * .09, hold: .79 + n * .007, dig: 6.8 - n * .17,
     ace: g.aces[t], hz: Object.fromEntries(Object.entries(r.hz).map(([k, v]) => [k, Math.round(v * (.9 + l * .18))])), items: RACES.slice(0, l ? 5 : t + 1).flatMap(q => q.items) };
 }));
 function standings(l) {
@@ -172,7 +172,7 @@ function newRace(i, net) {
   const kinds = ['grunt', 'speeder', 'grunt', 'gunner', 'bruiser', 'grunt', 'trapper', 'speeder', 'gunner'];
   for (let j = 0; j < R.riv; j++) {
     const k = j ? kinds[(j - 1) % kinds.length] : 'ace', a = actor(k, 0, 0, { name: j ? names[j] : R.ace, skill: rnd(.955, 1.02) });
-    a.hp = a.max = a.max * R.tough; G.acts.push(a);
+    a.hp = a.max = a.max * R.tough; a.slots = [pick(R.items)]; G.acts.push(a);
   }
   const hum = net ? net.ord : [{ name: 'You' }];
   hum.forEach((h, j) => { // friends race with equal gear, so upgrades decide nothing
@@ -219,6 +219,7 @@ function kill(a, from) {
   else if (!G.acts.some(b => b.alive && !b.hu)) { for (const h of G.hums) h.dna += 50; banner('Every rival is gone! +50 DNA', 3); }
 }
 const prize = a => a.hu ? 15 : a.k === 'ace' ? 40 : a.k === 'bruiser' ? 14 : 9;
+const usedFx = (o, k) => { if (abs(o.p - G.me.p) < 700) say(o.x, o.p, ITEMS[k].n, CREAM, 16); };
 function popFx(a, from) {
   burst(a.x, a.p, 22, a.body, 320, 9); burst(a.x, a.p, 10, a.acc, 260, 6); snd('pop', a.x, a.p);
   feed(from ? `${who(from)} popped ${a.me ? 'you' : a.name}` : `${who(a)} got popped`);
@@ -245,7 +246,18 @@ function shoot(o, t, dmg, v = 720) {
   const lead = hypot(t.x - o.x, t.p - o.p) / v, dx = t.x + t.vx * lead - o.x, dy = t.p + t.vy * lead - o.p, d = hypot(dx, dy) || 1;
   G.shots.push({ x: o.x + dx / d * o.r, p: o.p + dy / d * o.r, vx: dx / d * v, vy: dy / d * v, o, dmg, t: .75, r: 6, col: o.acc }); snd('shot', o.x, o.p);
 }
+const chased = (a, d) => G.acts.some(b => b.alive && b !== a && b.p < a.p && a.p - b.p < d && abs(b.x - a.x) < 260);
+/* is this a sensible moment for a rival to use gadget k? */
+function wise(a, k) {
+  const t = target(a, 420, 2000), ahead = t && t.p > a.p - 20;
+  if (k === 'mine' || k === 'slick') return chased(a, 330) && a.p < G.L - 500;
+  if (k === 'shield') return a.hp < a.max * .7 || a.dig > 0; if (k === 'turbo') return a.slow <= 0 && a.p < G.L - 700;
+  if (k === 'acid') return !!t && hypot(t.x - a.x, t.p - a.p) < 230; if (k === 'chain') return !!t; if (k === 'hook') return !!ahead;
+  if (k === 'seeker') return !!t || a.p < G.front; if (k === 'whistle') return G.acts.some(b => b.alive && b.p > a.p + 150);
+  return a.p < G.L - 900 && G.acts.some(b => b.alive && b !== a && abs(b.p - a.p) < 500); // fake egg
+}
 function useItem(o, k) {
+  if (!o.me) { usedFx(o, k); relay('u', idx(o), k); }
   const fx = cos(o.ang), fy = sin(o.ang);
   if (o.me) { $('iname').textContent = ITEMS[k].n; G.nameT = 1.4; }
   if (k === 'seeker') for (const s of [-1, 1]) G.shots.push({ x: o.x + s * 14, p: o.p, vx: fx * 260 + s * 160, vy: fy * 260 + 120, o, dmg: 40, t: 3.2, r: 9, seek: 1, col: '#ff4d6d' }), snd('dash', o.x, o.p);
@@ -353,10 +365,13 @@ const move = (a, dt) => {
     const gap = a.p - (G.front ?? 0); sp *= a.sp * G.R.sp * (gap > 0 ? lerp(1, G.R.hold, smooth(150, 1000, gap)) : lerp(1, 1.08, smooth(-300, -1300, gap)));
     if (run && !G.over) {
       a.cd -= dt; a.use -= dt; if (random() < dt * .25) a.lane = rnd(-.85, .85);
-      if (a.cd <= 0) { a.cd = rnd(.4, .8);
-        if (a.k === 'gunner' || a.k === 'ace') { const t = target(a, 360); if (t) { shoot(a, t, 9, 520); a.cd = rnd(1.1, 1.9); } }
-        if (a.k === 'trapper' && G.acts.some(b => b.alive && b !== a && b.p < a.p && a.p - b.p < 420)) { G.traps.push({ t: 'mine', x: a.x, p: a.p - 40, r: 17, o: a, arm: .5, L: 12 }); a.cd = rnd(4, 6); } }
-      if (a.slots.length && a.use <= 0) { a.use = rnd(4, 8); useItem(a, a.slots.shift()); }
+      // every rival has a blaster; gunners and aces are quicker on the trigger, and all improve with the levels
+      if (a.cd <= 0 && a.stun <= 0) { const t = target(a, 380), pro = a.k === 'gunner' || a.k === 'ace'; a.cd = .3; if (t) { shoot(a, t, pro ? 9 : a.k === 'bruiser' ? 10 : 7, 540); a.cd = (pro ? rnd(.9, 1.6) : rnd(1.5, 2.7)) * (1.2 - .4 * G.R.no / 19); } }
+      if (a.k === 'trapper' && (a.lay = (a.lay ?? 2) - dt) <= 0 && chased(a, 420)) { G.traps.push({ t: 'mine', x: a.x, p: a.p - 40, r: 17, o: a, arm: .5, L: 12 }); a.lay = rnd(4, 6); }
+      if (a.slots.length && a.use <= 0 && a.stun <= 0) { const n = a.slots.findIndex(k => wise(a, k)); a.use = n < 0 ? .4 : rnd(2.5, 5); if (n >= 0) useItem(a, a.slots.splice(n, 1)[0]); }
+      // short dashes, mostly to catch up or to ram somebody
+      a.rest = (a.rest ?? rnd(2, 6)) - dt; if (a.rest <= 0 && !a.on) { a.dashing = !a.dashing; a.rest = a.dashing ? rnd(.6, 1.1) : rnd(4, 8) - 1.5 * G.R.no / 19; }
+      if (a.on) a.dashing = false; if (a.dashing) sp *= 1.4;
     }
   }
   if (a.turbo > 0) sp *= 1.85; if (a.slow > 0) sp *= .45;
@@ -395,11 +410,11 @@ function step(dt) {
     } else a.dig = max(0, a.dig - dt * .5);
     // capsules
     for (const q of G.caps) if (!(q.off > 0) && abs(q.p - a.p) < 50 && hypot(q.x - a.x, q.p - a.p) < a.r + 24) {
-      if (!a.hu && (a.slots.length || random() < .6)) { q.off = 6; continue; }
-      q.off = a.hu ? 1e9 : 6; const pool = G.R.items.filter(k => a.hu || k !== 'decoy'); let k = pick(pool);
+      if (!a.hu && a.slots.length >= 2) continue;
+      q.off = a.hu ? 1e9 : 6; const pool = G.R.items; let k = pick(pool);
       if (a.hu) { const rank = 1 + G.acts.filter(b => b.alive && b.p > a.p).length; if (rank <= 2 && k === 'turbo' && random() < .5) k = 'mine'; if (rank > 6 && k === 'mine') k = pick(['seeker', 'turbo']);
         burst(q.x, q.p, 12, TEAL, 220, 6); if (a.me) sfx.get(); if (a.slots.length < 3) { a.slots.push(k); if (a.me) { slotsDirty = true; say(q.x, q.p, ITEMS[k].n, CREAM, 20); } } else { a.dna += 4; if (a.me) say(q.x, q.p, '+4 DNA', GOLD); } }
-      else { a.slots.push(k); a.use = rnd(1.5, 5); }
+      else { a.slots.push(k); a.use = max(a.use, rnd(.8, 2)); }
     }
   }
   // bumping
@@ -937,6 +952,7 @@ function apply(s) {
   const off = new Set(arr(s.c)); G.caps.forEach((c, i) => { c.off = off.has(i) ? 1 : 0; });
   for (const e of arr(s.f)) { if (!(e[0] > G.fxId)) continue; G.fxId = e[0];
     if (e[1] === 'b') blastFx(sm(e[2]), sm(e[3]), num(e[4], 10, 300)); if (e[1] === 'z') { G.bolts.push({ a: { x: sm(e[2]), p: sm(e[3]) }, b: { x: sm(e[4]), p: sm(e[5]) }, t: .3, rope: e[6] }); snd(e[6] ? 'dash' : 'zap', sm(e[2]), sm(e[3])); }
+    if (e[1] === 'u' && own(e[2]) && !own(e[2]).me && Object.hasOwn(ITEMS, e[3])) usedFx(own(e[2]), e[3]);
     if (e[1] === 'k' && own(e[2])) { const a = own(e[2]); popFx(a, own(e[3])); a.ghost = 1.6; a.gx = a.x; a.gp = a.p; } }
   if (s.ov && !G.over) { const w = own(s.ov - 2); if (w) { w.alive = true; } finish(w); }
 }
