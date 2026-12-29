@@ -38,7 +38,6 @@ const UPS = [
   { k: 'tail', n: 'Longer tail', d: 'Swim faster' }, { k: 'skin', n: 'Thicker membrane', d: 'More health' },
   { k: 'mito', n: 'Extra mitochondria', d: 'Dash for longer, recover sooner' }, { k: 'enz', n: 'Stronger enzymes', d: 'Blaster hits harder' }
 ];
-const COST = [60, 120, 200, 320];
 const KINDS = {
   grunt:    { r: 17, hp: 40,  sp: 1,    body: '#ffe3cf', acc: '#ff8a5c', hat: '' },
   speeder:  { r: 15, hp: 32,  sp: 1.05, body: '#d9f0ff', acc: '#2f7df0', hat: 'goggles' },
@@ -47,46 +46,28 @@ const KINDS = {
   trapper:  { r: 18, hp: 50,  sp: .99,  body: '#dcf3c4', acc: '#38432b', hat: 'bowler' },
   ace:      { r: 24, hp: 170, sp: 1.035, body: '#fff0b0', acc: '#ffb800', hat: 'crown' }
 };
-const NAMES = ['Gary', 'Tadpole Tony', 'Gene', 'Chromo Sam', 'Wrigley', 'Squirmin Herman', 'Helix', 'Motile Mo', 'Doug', 'Lord Nucleus', 'Micro Mike', 'Finley', 'Wiggbert', 'Zyggy', 'Bob', 'Dash Gordon', 'Slippy Pete', 'Noodle', 'Colin', 'Big Phil', 'Swish', 'Tailgate Ted', 'Nigel', 'Splashley'];
-
+const { LEAGUES, COST, CPU, NAMES, MORE, leagueOf, seeded } = RULES; // rules.js, shared with the server
 const COLS = ['#35e0d0', '#ff8ad4', '#ffd257', '#9be15d', '#ff8a3c', '#8fb4ff'];
-const seeded = a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 
 /* ---------- save ---------- */
 const KEY = 'one-in-a-million';
 let save = { dna: 0, up: { tail: 0, skin: 0, mito: 0, enz: 0 }, open: 1, kit: 'seeker', best: {}, mute: false, name: '' };
 try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) save = { ...save, ...s, up: { ...save.up, ...s.up } }; } catch (e) {}
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} };
-/* ---------- leagues ----------
-   20 levels: 4 leagues of 5 tracks. Wins earn league points, and points alone decide the league. */
-const LEAGUES = [
-  { n: 'Bronze',  c: '#e09a5b', d: '#8a4a1f', from: 0,    win: 100, aces: ['Swimothy', 'Sir Wiggles', 'Gunther', 'Baroness Whip', 'King Kevin'] },
-  { n: 'Silver',  c: '#d5dde8', d: '#71809a', from: 500,  win: 120, aces: ['Slick Rita', 'The Eel', 'Doc Plasma', 'Madam Mitosis', 'Baron Von Tail'] },
-  { n: 'Gold',    c: '#ffcf3f', d: '#b0720c', from: 1100, win: 140, aces: ['Goldie Fin', 'Turbo Nadia', 'Acid Alice', 'Captain Clot', 'Midas'] },
-  { n: 'Diamond', c: '#8eeaff', d: '#2479b8', from: 1800, win: 160, aces: ['Glacier', 'Lady Quartz', 'Null', 'The Surgeon', 'Emperor Zygo'] }
-];
-const leagueOf = p => LEAGUES.reduce((l, g, i) => p >= g.from ? i : l, 0);
+/* ---------- leagues ---------- */
 /* level 0..19: the track's theme, made longer, faster and nastier the higher you go */
 const LEVELS = LEAGUES.flatMap((g, l) => RACES.map((r, t) => {
   const n = l * 5 + t;
-  return { ...r, l, t, no: n, label: `${g.n} ${t + 1}`, L: 12000 + t * 1400 + l * 1900, riv: 12 + t + l * 2, sp: 1 + .38 * (n / 19) ** .8, dm: .5 + n * .12, tough: 1 + n * .09, hold: .79 + n * .007, dig: 6.8 - n * .17,
+  return { ...r, ...RULES.level(n), label: `${g.n} ${t + 1}`, sp: 1 + .38 * (n / 19) ** .8, dm: .5 + n * .12, tough: 1 + n * .09, hold: .79 + n * .007, dig: 6.8 - n * .17,
     ace: g.aces[t], hz: Object.fromEntries(Object.entries(r.hz).map(([k, v]) => [k, Math.round(v * (.9 + l * .18))])), items: RACES.slice(0, l ? 5 : t + 1).flatMap(q => q.items) };
 }));
-const MORE = ['Blip', 'Captain Squiggle', 'Olga', 'Tiny Tim', 'Wrong Way Ray', 'Pip', 'Marlowe', 'Zoom Zoe', 'Uncle Goo', 'Fizz', 'Lefty', 'Dizzy Dora', 'Sprout', 'Hank', 'Professor Swim', 'Nibbles', 'Jet Lee-Anne', 'Moss', 'Rocket Ron', 'Bubbles', 'Crash Carla', 'Otto', 'Skid', 'Mango', 'Vera', 'Twitch', 'Boris', 'Pepper', 'Loopy Lou', 'Ziggurat', 'Ferris', 'Dot'];
-/* each league's 19 computer players: always the same names, and the ones you meet in its races */
-const CPU = (() => {
-  const rand = seeded(4242), all = [...NAMES, ...MORE]; for (let j = all.length - 1; j > 0; j--) { const k = floor(rand() * (j + 1)); [all[j], all[k]] = [all[k], all[j]]; }
-  return LEAGUES.map((g, l) => g.aces.map((n, i) => ({ n, f: .5 + i * .1, v: .1 })).concat(all.slice(l * 14, l * 14 + 14).map(n => ({ n, f: .02 + rand() * .72, v: rand() }))));
-})();
-/* their scores creep up as you race, but never out of their league */
 function standings(l) {
-  const lo = LEAGUES[l].from, hi = l < 3 ? LEAGUES[l + 1].from - 1 : 2550, me = leagueOf(save.lp) === l;
-  const rows = CPU[l].map(b => ({ n: b.n, s: Math.round(lo + (hi - lo) * min(.96, b.f + b.v * min(.25, save.races * .006))), cpu: true }));
+  const rows = RULES.cpuRows(l, save.races);
   for (const [n, s] of Object.entries(save.friends)) if (leagueOf(s) === l) rows.push({ n, s, friend: true });
-  if (me) rows.push({ n: save.name || 'You', s: save.lp, me: true });
-  return rows.sort((a, b) => b.s - a.s || (b.me ? 1 : 0) - (a.me ? 1 : 0));
+  if (leagueOf(save.lp) === l) rows.push({ n: save.name || 'You', s: save.lp, me: true });
+  return rows.sort((a, b) => b.s - a.s || (b.me ? 1 : 0) - (a.me ? 1 : 0)).map((r, i) => ({ ...r, r: i + 1 }));
 }
-const levelOpen = n => save.lp >= LEAGUES[LEVELS[n].l].from && (LEVELS[n].t === 0 || !!save.won[n - 1] || !!save.won[n]);
+const levelOpen = n => RULES.levelOpen(save, n);
 const openLevels = () => LEVELS.filter(v => levelOpen(v.no)).map(v => v.no);
 const nextLevel = () => openLevels().filter(n => !save.won[n]).at(-1) ?? openLevels().at(-1);
 const EXTRA = [
@@ -98,7 +79,7 @@ const EXTRA = [
 /* older saves had five races and no leagues */
 if (save.lp === undefined) { save.won = {}; for (const k in save.best) save.won[k] = save.best[k]; save.lp = Object.keys(save.won).length * 100; }
 for (const k of ['won', 'cups', 'friends']) if (!save[k] || typeof save[k] !== 'object') save[k] = {};
-save.races = save.races || 0;
+save.races = save.races || 0; if (!Array.isArray(save.q)) save.q = [];
 const buzz = n => { try { if (!save.mute) navigator.vibrate?.(n); } catch (e) {} };
 
 /* ---------- sound ---------- */
@@ -653,7 +634,7 @@ function hud() {
   put('lives', me.lives > 0 ? `${me.lives} spare ${me.lives === 1 ? 'life' : 'lives'}` : me.lives < 0 ? 'Out. Watching the rest' : 'Last life'); $('feed').style.whiteSpace = 'pre-line'; put('feed', G.feed.map(f => f.s).join('\n'));
   if (slotsDirty) { slotsDirty = false; [...$('slots').children].forEach((b, i) => { const k = me.slots[i]; b.className = k ? 'full' : ''; b.setAttribute('aria-label', k ? ITEMS[k].n : 'Empty slot'); iconCanvas(b.querySelector('canvas'), k); }); }
 }
-function show(s) { state = s; const m = { title: 'title', garage: 'garage', help: 'help', lobby: 'lobby', pause: 'pause', result: 'res' }; for (const id of Object.values(m)) $(id).hidden = m[s] !== id; $('hud').hidden = !(s === 'race' || s === 'pause'); for (const k in keys) delete keys[k]; joy.id = null; joy.dx = joy.dy = 0; dashHeld = false; }
+function show(s) { state = s; const m = { title: 'title', garage: 'garage', help: 'help', lobby: 'lobby', account: 'account', pause: 'pause', result: 'res' }; for (const id of Object.values(m)) $(id).hidden = m[s] !== id; $('hud').hidden = !(s === 'race' || s === 'pause'); for (const k in keys) delete keys[k]; joy.id = null; joy.dx = joy.dy = 0; dashHeld = false; }
 function pause() { show('pause'); $('retry1').hidden = G.net; put('ptxt', G.net ? 'The race is still going without you!' : 'The others are treading water. They hate it.'); $('res1').focus(); } function resume() { document.activeElement.blur(); audio(); show('race'); }
 function begin() { if (NET) leave(); audio(); document.activeElement.blur(); $('msg').textContent = $('iname').textContent = ''; newRace(sel); show('race'); }
 /* ---------- badges and cups ---------- */
@@ -697,14 +678,17 @@ function raceTab() {
   put('start', `Race ${LEVELS[sel].label}`);
 }
 function leagueTab() {
-  chips('lg2', () => {}, false); const rows = standings(seeL), next = LEAGUES[seeL + 1];
-  put('lnote', next ? `${LEAGUES[seeL].from} to ${next.from - 1} points. Reach ${next.from} to move up.` : `${LEAGUES[seeL].from} points and up. The very best.`);
-  $('table').replaceChildren(...rows.map((r, i) => el('li', r.me ? 'me' : '', el('b', '', String(i + 1)), el('span', '', r.n, el('small', '', r.me ? 'You' : r.friend ? 'Friend' : 'Computer')), el('em', '', String(r.s)))));
-  $('table').querySelector('.me')?.scrollIntoView({ block: 'center' });
+  chips('lg2', () => {}, false); const next = LEAGUES[seeL + 1], l = seeL;
+  put('lnote', next ? `${LEAGUES[l].from} to ${next.from - 1} points. Reach ${next.from} to move up.` : `${LEAGUES[l].from} points and up. The very best.`);
+  const fill = rows => { $('table').replaceChildren(...rows.map(r => el('li', r.me ? 'me' : '', el('b', '', String(r.r)), el('span', '', r.n, el('small', '', r.me ? 'You' : r.friend ? 'Friend' : r.cpu ? 'Computer' : '')), el('em', '', String(r.s))))); $('table').querySelector('.me')?.scrollIntoView({ block: 'center' }); };
+  if (!API) { put('tnote', 'Computer players fill each league. Friends you race with appear here too, with their score from that day.'); return fill(standings(l)); }
+  $('table').replaceChildren(); put('tnote', 'Loading the live table...'); const here = () => state === 'garage' && tab === 'league' && seeL === l;
+  flush().then(() => call('league?l=' + l)).then(d => { if (!here()) return; fill(d.rows); put('tnote', `${d.players} ${d.players === 1 ? 'player' : 'players'} in this league, plus computer players.${save.acct ? '' : ' Sign in from the first screen to join the table.'}`); })
+    .catch(() => { if (here()) { fill(standings(l)); put('tnote', 'You are offline, so this table shows only you and the computer players.'); } });
 }
 function labTab() {
   $('ups').innerHTML = UPS.map(u => { const l = save.up[u.k]; return `<div class="up"><span><b>${u.n}</b><span class="pips">${COST.map((_, i) => `<u class="${i < l ? 'on' : ''}"></u>`).join('')}</span><small>${u.d}</small></span><button id="up-${u.k}" ${l > 3 || save.dna < COST[l] ? 'disabled' : ''} aria-label="Buy ${u.n}">${l > 3 ? 'Max' : COST[l] + ' DNA'}</button></div>`; }).join('');
-  UPS.forEach(u => $('up-' + u.k).onclick = () => { save.dna -= COST[save.up[u.k]++]; if (UPS.every(q => save.up[q.k] > 3)) save.cups.kit = 1; store(); audio(); sfx.get(); buzz(20); garage(); });
+  UPS.forEach(u => $('up-' + u.k).onclick = () => { if (!RULES.buy(save, u.k)) return; store(); log({ b: u.k }); audio(); sfx.get(); buzz(20); garage(); });
   const ks = LEVELS[max(...openLevels())].items; if (!ks.includes(save.kit)) save.kit = ks[0];
   $('kit').innerHTML = ks.map(k => `<button id="kit-${k}" aria-label="${ITEMS[k].n}" aria-pressed="${k === save.kit}"><canvas></canvas></button>`).join('');
   ks.forEach(k => { const b = $('kit-' + k); iconCanvas(b.firstChild, k); b.onclick = () => { save.kit = k; store(); garage(); $('kit-' + k).focus(); }; });
@@ -716,15 +700,13 @@ function cupsTab() {
   $('cups').replaceChildren(el('h3', '', 'Special trophies'), el('div', 'grid', ...EXTRA.map(e => one(!!save.cups[e.k], TEAL, '#11756f', '★', e.n, e.d))),
     ...LEAGUES.flatMap((g, l) => [el('h3', '', `${g.n} cups`), el('div', 'grid five', ...LEVELS.filter(v => v.l === l).map(v => one(!!save.won[v.no], g.c, g.d, String(v.t + 1), v.n, save.won[v.no] ? `${save.won[v.no]}s` : 'Not won yet')))]));
 }
-function award(k, got) { if (!save.cups[k]) { save.cups[k] = 1; got.push(EXTRA.find(e => e.k === k).n); } }
+const cupName = k => EXTRA.find(e => e.k === k).n;
 function result() {
   if (G.net) return netResult();
-  $('stand').textContent = ''; $('retry2').hidden = false; const me = G.me, win = G.win, v = G.R, lg = LEAGUES[v.l], was = leagueOf(save.lp), first = win && !save.won[v.no], got = [];
-  const place = win ? 1 : max(2, G.rank), pts = win ? first ? lg.win : lg.win / 4 : G.winner && !save.won[v.no] ? { 2: 30, 3: 20 }[place] || 0 : 0, dna = me.dna + (win ? 50 + v.no * 8 : 15);
-  save.lp += pts; save.dna += dna; save.races++;
-  if (win) { save.won[v.no] = min(save.won[v.no] || 1e9, +G.t.toFixed(1)); if (me.lives === 2) award('clean', got); if (me.lives === 0) award('close', got); if (!me.kills) award('peace', got); }
-  if (me.kills >= 10) award('pop10', got);
-  const now = leagueOf(save.lp); if (standings(now)[0].me) { award('top', got); if (now === 3) award('world', got); }
+  $('stand').textContent = ''; $('retry2').hidden = false; const me = G.me, win = G.win, v = G.R, lg = LEAGUES[v.l], place = win ? 1 : max(2, G.rank);
+  const ev = { v: v.no, w: win ? 1 : 0, p: place, o: G.winner ? 1 : 0, k: me.kills, h: me.lives, t: +G.t.toFixed(1), d: me.dna }, { pts, dna, got: cups, first, was, now } = RULES.race(save, ev), got = cups.map(cupName);
+  if (!save.acct && standings(now)[0].me) for (const k of now === 3 ? ['top', 'world'] : ['top']) if (!save.cups[k]) { save.cups[k] = 1; got.push(cupName(k)); }
+  log(ev);
   store(); show('result'); const final = first && v.no === 19, rose = now > was, more = win && v.t < 4 ? v.no + 1 : null;
   put('rh', final ? 'Nine months later' : rose ? `Welcome to ${LEAGUES[now].n}` : win ? 'You made it' : G.winner ? `${G.winner.name} takes the egg` : 'Absorbed');
   put('rp', final ? 'Seven pounds, two ounces, and already wearing the headband. You beat every last one of them.' : rose ? `Your points moved you up a league. The swimmers here are faster and meaner.` : win ? first ? `You win the ${v.label} cup.` : 'Another win for the record. Repeat wins earn a quarter of the points.' : G.winner ? pts ? `${ord(place)} place still earns league points. Upgrade and come back.` : 'Finish in the top three to earn league points.' : 'Your spares ran out. Keep a shield handy and stay off the hazards.');
@@ -750,6 +732,68 @@ $('back').onclick = () => show('title'); for (const t of ['race', 'league', 'lab
 $('quit1').onclick = () => { if (NET) { leave(); lobby(); } else garage(); }; $('next').onclick = () => NET ? lobby() : garage($('next').dataset.to); $('pz').onclick = pause;
 $('snd').onclick = () => { save.mute = !save.mute; store(); if (master) master.gain.value = save.mute ? 0 : .5; speaker(); $('snd').blur(); }; speaker();
 
+/* ---------- online: accounts, syncing, league tables ----------
+   API is the game server's address, or null where there is none (the claude.ai page, a plain file).
+   Play never waits for the network: results queue up here and the server's answer replaces local progress. */
+let API = null, flushing = null, mode = 'new';
+const SAVED = ['lp', 'dna', 'races', 'up', 'won', 'cups'];
+async function call(path, body) {
+  const head = {}; if (save.acct) head.authorization = 'Bearer ' + save.acct.token; if (body) head['content-type'] = 'application/json';
+  let r, d; try { r = await fetch(API + '/api/' + path, { method: body ? 'POST' : 'GET', headers: head, body: body && JSON.stringify(body), signal: AbortSignal.timeout(12000) }); d = await r.json(); }
+  catch (e) { throw Object.assign(new Error('Could not reach the server. Check your connection and try again.'), { offline: true }); }
+  if (!r.ok) throw Object.assign(new Error(d.error || 'Something went wrong.'), { status: r.status }); return d;
+}
+/* A slow hash, so the password itself never leaves this device. */
+async function derive(name, pass) {
+  const e = new TextEncoder(), k = await crypto.subtle.importKey('raw', e.encode(pass.normalize('NFKC')), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', iterations: 600000, salt: e.encode('one-in-a-million:' + name.normalize('NFKC').replace(/\s+/g, ' ').trim().toLowerCase()) }, k, 256);
+  return [...new Uint8Array(bits)].map(x => x.toString(16).padStart(2, '0')).join('');
+}
+const log = e => { if (!save.acct) return; save.q.push({ id: Math.random().toString(36).slice(2, 12) + Date.now().toString(36), ...e }); save.q = save.q.slice(-400); store(); flush(); };
+function adopt(s) { for (const k of SAVED) save[k] = s[k]; store(); if (!levelOpen(sel)) sel = nextLevel(); if (state === 'garage') garage(); }
+function flush() {
+  if (!API || !save.acct) return Promise.resolve();
+  return flushing ||= (async () => {
+    try { do { const part = save.q.slice(0, 50), acct = save.acct, d = await call('sync', { ev: part }); if (save.acct !== acct) return; const sent = new Set(part.map(e => e.id)); save.q = save.q.filter(e => !sent.has(e.id)); store(); if (!save.q.length) adopt(d.save); } while (save.q.length); }
+    catch (e) { if (e.status === 401) { signOut(); put('amsg', 'You were signed out. Please sign in again.'); } }
+    finally { flushing = null; accountLabel(); }
+  })();
+}
+function signedIn(d) { save.acct = { name: d.name, token: d.token }; save.name = d.name; save.q = []; adopt(d.save); accountLabel(); }
+function signOut() { save.acct = null; save.q = []; Object.assign(save, RULES.fresh(), { friends: {}, name: '' }); store(); sel = nextLevel(); accountLabel(); if (state === 'account') account(); }
+function accountLabel() { $('acct').hidden = !API; put('acct', save.acct ? save.acct.name : 'Sign in'); }
+function account(m) {
+  if (m) { mode = m; put('amsg', ''); } show('account'); const inn = !!save.acct; $('aform').hidden = inn; $('ain').hidden = !inn; $('akey').hidden = true;
+  if (inn) { put('aname', save.acct.name); put('async', save.q.length ? `${save.q.length} results waiting to upload` : 'Progress saved online'); $('adel').hidden = true; return; }
+  const has = save.races > 0; put('atitle', { new: 'Create account', in: 'Sign in', lost: 'Reset password' }[mode]);
+  put('anote', { new: has ? 'Your progress so far moves into the account.' : 'Pick the name other players will see.', in: has ? 'Signing in replaces the progress on this device with your account.' : 'Pick up where you left off.', lost: 'Enter the recovery code you were given and a new password.' }[mode]);
+  $('ac').hidden = $('acl').hidden = mode !== 'lost'; $('ap').autocomplete = mode === 'in' ? 'current-password' : 'new-password'; put('apl', mode === 'lost' ? 'New password' : 'Password');
+  put('ago', { new: 'Create account', in: 'Sign in', lost: 'Set new password' }[mode]); for (const [id, k] of [['m-new', 'new'], ['m-in', 'in'], ['m-lost', 'lost']]) $(id).hidden = mode === k;
+}
+$('aform').onsubmit = async e => {
+  e.preventDefault(); const name = $('an').value, pass = $('ap').value;
+  if (name.trim().length < 2) return put('amsg', 'Type a name with at least 2 letters.'); if (pass.length < 8) return put('amsg', 'Use a password of at least 8 characters.');
+  $('ago').disabled = true; put('amsg', 'One moment...');
+  try {
+    const key = await derive(name, pass), d = mode === 'new' ? await call('register', { name, key, save: Object.fromEntries(SAVED.map(k => [k, save[k]])) }) : mode === 'in' ? await call('login', { name, key }) : await call('reset', { name, key, code: $('ac').value });
+    $('ap').value = $('ac').value = ''; signedIn(d); account(); put('amsg', ''); if (d.recovery) { $('akey').hidden = false; put('acode', d.recovery); }
+  } catch (x) { put('amsg', x.status || x.offline ? x.message : 'This browser cannot sign in securely. Try another one.'); }
+  $('ago').disabled = false;
+};
+$('m-new').onclick = () => account('new'); $('m-in').onclick = () => account('in'); $('m-lost').onclick = () => account('lost');
+$('acct').onclick = () => account(save.acct ? null : save.races ? 'new' : mode); $('ax').onclick = () => show('title');
+$('acopy').onclick = async () => { try { await navigator.clipboard.writeText($('acode').textContent); put('acopy', 'Copied'); } catch (e) { put('acopy', 'Copy it by hand'); } setTimeout(() => put('acopy', 'Copy code'), 2000); };
+$('aout').onclick = async () => { put('amsg', 'Signing out...'); await flush(); if (save.acct && save.q.length) { put('amsg', 'Some results have not uploaded yet. Connect to the internet first so you do not lose them.'); return; } call('logout', {}).catch(() => {}); signOut(); put('amsg', 'Signed out. Your progress is safe in your account.'); };
+$('adl').onclick = () => { $('adel').hidden = !$('adel').hidden; };
+$('adel').onsubmit = async e => { e.preventDefault(); put('amsg', 'One moment...'); try { await call('delete', { key: await derive(save.acct.name, $('adp').value) }); $('adp').value = ''; signOut(); put('amsg', 'Your account and everything in it has been deleted.'); } catch (x) { put('amsg', x.message); } };
+addEventListener('online', flush);
+/* find the server: a fixed address (the app), or this same site when the server is what served the page */
+(async () => {
+  const fixed = document.querySelector('meta[name=game-server]').content.replace(/\/$/, ''), claudePage = !!window.claude?.use;
+  if (fixed) API = fixed; else if (/^http/.test(location.protocol) && !claudePage) { try { const r = await fetch('/api/ping'); if (r.ok && (await r.json()).game === 'one-in-a-million') API = location.origin; } catch (e) {} }
+  if (API) { document.body.classList.add('online'); $('friends').hidden = false; put('lhelp', 'Up to six signed-in players race with equal gear. The host keeps their game on screen.'); } accountLabel(); flush();
+})();
+
 /* ---------- racing friends ----------
    One player hosts and runs the whole race. Guests run only their own swimmer and send its
    position; the host sends everything else back. All of it travels as presence (latest state
@@ -759,7 +803,8 @@ let NET = null, roomApi, busy = false;
 const MAXP = 6, num = (v, a, b) => { v = +v; return v >= a && v <= b ? v : v > b ? b : a; }, arr = v => Array.isArray(v) ? v : [];
 const clean = v => String(v ?? '').replace(/[^\p{L}\p{N} _.'-]/gu, '').trim().slice(0, 14) || 'Swimmer';
 /* each transport gives { me(), peers() -> [{ id, d }], send(patch), leave() } */
-async function connect(name) {
+async function connect(name, host) {
+  if (API) return dial(name.slice(-4).toUpperCase(), host);
   if (!roomApi && window.claude?.use) roomApi = await Promise.race([window.claude.use('room'), new Promise(r => setTimeout(r, 12000, null))]);
   if (roomApi) {
     const rm = await roomApi.join(name);
@@ -772,12 +817,24 @@ async function connect(name) {
   const tell = () => ch.postMessage({ id, d: mine }), beat = setInterval(tell, 400);
   return { me: () => id, peers: () => [{ id, d: mine }, ...[...all].filter(([, v]) => Date.now() - v.t < 2500).map(([k, v]) => ({ id: k, d: v.d }))], send: d => { mine = { ...mine, ...d }; tell(); }, leave: () => { clearInterval(beat); ch.postMessage({ id, bye: 1 }); ch.close(); } };
 }
+/* our own server: a WebSocket per player, the room's object passes everything on */
+const WHY = { 4003: 'Please sign in again.', 4004: 'No room with that code. Check it with your friend and try again.', 4005: 'That room is full.', 4009: 'That code is in use. Please try again.', 4010: 'You are already hosting this room somewhere else.' };
+const dial = (code, host) => new Promise((ok, no) => {
+  const ws = new WebSocket(`${API.replace(/^http/, 'ws')}/api/room/${code}`), all = new Map(); let id = null, over = false; const late = setTimeout(() => ws.close(), 12000), ping = setInterval(() => { if (ws.readyState === 1) ws.send('{"ping":1}'); }, 15000);
+  ws.onopen = () => ws.send(JSON.stringify({ token: save.acct.token, host }));
+  ws.onmessage = e => { const m = JSON.parse(e.data);
+    if (m.hi) { clearTimeout(late); id = m.hi; for (const p of m.all) all.set(p.id, p.d); ok({ me: () => id, peers: () => [...all].map(([id, d]) => ({ id, d })), dead: () => over, leave: () => { over = true; ws.close(); },
+      send: d => { all.set(id, { ...all.get(id), ...d }); if (ws.readyState === 1 && ws.bufferedAmount < 60000) ws.send(JSON.stringify({ p: d })); } }); }
+    else if (m.bye) all.delete(m.bye); else if (m.id) all.set(m.id, { ...all.get(m.id), ...m.p }); };
+  ws.onclose = e => { clearTimeout(late); clearInterval(ping); if (!id) no({ say: WHY[e.code] }); else if (e.code !== 4006) over = true; };
+});
 async function enter(code, host) {
-  if (busy || NET) return; busy = true; save.name = $('nick').value.trim() ? clean($('nick').value) : pick(NAMES).slice(0, 14); $('nick').value = save.name; store(); audio();
+  if (busy || NET) return; if (API && !save.acct) { account('new'); return put('amsg', 'You need an account to race friends.'); } busy = true; if (API) $('nick').value = save.acct.name; save.name = $('nick').value.trim() ? clean($('nick').value) : pick(NAMES).slice(0, 14); $('nick').value = save.name; store(); audio();
   put('lmsg', 'Connecting...'); let t = null, why = '';
-  try { t = await connect('race-' + code.toLowerCase()); } catch (e) { why = e && e.code; }
+  try { t = await connect('race-' + code.toLowerCase(), host); } catch (e) { why = e && (e.say || e.code); }
   busy = false;
   if (state !== 'lobby') { if (t) t.leave(); return; }
+  if (!t && API) return put('lmsg', /\s/.test(why || '') ? why : 'Could not reach the server. Check your connection and try again.');
   if (!t) return put('lmsg', why === 'upstream_error' || why === 'limit_reached' ? 'The connection dropped out. Try again in a moment.' : 'Could not connect. You need to be signed in to Claude and invited to this game by its owner.');
   NET = { t, code, host, hostId: null, since: performance.now(), sent: 0, use: [0, 0], track: sel, gid: 0, race: null, gone: {}, seen: null, seenAt: 0 };
   t.send(host ? { n: save.name, sc: save.lp, h: 1, ph: 'lobby', tr: sel, g: null, s: null } : { n: save.name, sc: save.lp, i: null });
@@ -825,6 +882,7 @@ function hear(a, i) {
   if (i[5] !== (a.used || 0)) { a.used = i[5]; const n = num(i[6], 0, 2) | 0; if (a.alive && G.t > 0 && !G.over && a.slots[n]) useItem(a, a.slots.splice(n, 1)[0]); }
 }
 function netTick(now) {
+  if (NET.t.dead?.()) { leave(); lobby(); return put('lmsg', 'The connection was lost. Join again to carry on.'); }
   const ps = NET.t.peers(), my = NET.t.me(), racing = G && G.net && (state === 'race' || state === 'pause');
   if (NET.host) {
     if (racing) {
@@ -901,8 +959,8 @@ function guestStep(dt) {
   ambient(dt);
 }
 function netResult() {
-  const me = G.me, w = G.winner, got = me.dna + (G.win ? 60 : 20); save.dna += got; const cups = []; if (G.hums.length > 1) award('pal', cups);
-  for (const p of NET ? NET.t.peers() : []) if (p.id !== NET.t.me() && Number.isFinite(p.d.sc)) save.friends[clean(p.d.n)] = Math.round(num(p.d.sc, 0, 99999));
+  const me = G.me, w = G.winner, ev = { n: 1, w: G.win ? 1 : 0, k: me.kills, t: +G.t.toFixed(1), d: me.dna }, out = G.hums.length > 1 ? RULES.race(save, ev) : { dna: 0, got: [] }, got = out.dna, cups = out.got.map(cupName); if (G.hums.length > 1) log(ev);
+  for (const p of NET && !API ? NET.t.peers() : []) if (p.id !== NET.t.me() && Number.isFinite(p.d.sc)) save.friends[clean(p.d.n)] = Math.round(num(p.d.sc, 0, 99999));
   for (const k of Object.keys(save.friends).slice(0, -30)) delete save.friends[k];
   store(); show('result');
   put('rh', G.win ? 'You made it' : w ? `${w.name} takes the egg` : 'Nobody made it'); put('rp', G.win ? 'Your friends will never hear the end of this.' : w && !w.hu ? 'A rival beat the lot of you. Team up next time?' : w ? 'Demand a rematch.' : 'The tunnel wins this one.'); if (cups.length) put('rp', `${$('rp').textContent} New trophy: ${cups[0]}.`);
@@ -918,8 +976,8 @@ $('mk').onclick = () => enter(Array.from({ length: 4 }, () => pick([...'ABCDEFGH
 $('jf').onsubmit = e => { e.preventDefault(); const c = $('code').value.toUpperCase().replace(/[^A-Z]/g, ''); if (c.length === 4) enter(c, false); else put('lmsg', 'Room codes are four letters.'); };
 
 /* Android back button: true when the game used it, false to leave the app */
-window.gameBack = () => { if (state === 'title') return false; if (state === 'race') { if (!G.over) pause(); } else if (state === 'pause') resume(); else if (state === 'lobby') { leave(); show('title'); } else if (state === 'result') $('next').click(); else show('title'); return true; };
-if (/OneInAMillionApp/.test(navigator.userAgent)) { $('friends').hidden = true; touch = true; document.body.classList.add('touch'); } // friend races need the claude.ai page
+window.gameBack = () => { if (state === 'title') return false; if (state === 'race') { if (!G.over) pause(); } else if (state === 'pause') resume(); else if (state === 'lobby') { leave(); show('title'); } else if (state === 'account') show('title'); else if (state === 'result') $('next').click(); else show('title'); return true; };
+if (/OneInAMillionApp/.test(navigator.userAgent)) { $('friends').hidden = !API; touch = true; document.body.classList.add('touch'); } // friend races need the claude.ai page
 
 /* ---------- loop ---------- */
 let last = 0, acc = 0;

@@ -5,6 +5,10 @@
 <title>One in a Million</title>
 <meta name="claude:search" content="A cartoon combat racing game played in the browser. You steer a tiny swimmer up winding living tunnels, popping rivals with weapons, traps and gadgets, and must be first to burrow into the giant golden egg. Twenty levels across bronze, silver, gold and diamond leagues, with league tables, trophies and an upgrade lab. Made for phones held upright, with touch and keyboard controls, bright hand-drawn canvas art. Up to six invited friends can race live with a room code. Similar to a kart racer with items or a top-down arcade shooter.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="game-server" content="">
+<link rel="manifest" href="web/manifest.webmanifest">
+<link rel="icon" href="web/icon.png">
+<link rel="apple-touch-icon" href="web/icon.png">
 <meta name="theme-color" content="#4a0a1f">
 <style>
 @font-face{font-family:"Lilita One";src:url(fonts/lilita.woff2) format("woff2");font-display:swap}
@@ -109,11 +113,12 @@ button:disabled{opacity:.45;cursor:default;transform:none}
 #items canvas{width:52px;height:52px;border-radius:14px;background:#fff4e2}
 #items b{display:block;font:400 18px/1.2 "Lilita One",sans-serif}
 #keys{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0 0 24px}#keys dt{font-weight:800;color:#35e0d0}#keys dd{margin:0}
-#lobby label{display:block;font-weight:800;margin-bottom:6px}
-#lobby input,#lobby select{font:700 18px/1.2 Figtree,sans-serif;color:#4a0a1f;background:#fff4e2;border:0;border-radius:12px;min-height:50px;padding:10px 14px;width:100%;max-width:340px;margin-bottom:16px;display:block}
-#lobby input:focus-visible,#lobby select:focus-visible{outline:3px solid #35e0d0;outline-offset:2px}
+#lobby label,#account label{display:block;font-weight:800;margin-bottom:6px}
+#lobby input,#lobby select,#account input{font:700 18px/1.2 Figtree,sans-serif;color:#4a0a1f;background:#fff4e2;border:0;border-radius:12px;min-height:50px;padding:10px 14px;width:100%;max-width:340px;margin-bottom:16px;display:block}
+#account input:focus-visible,#lobby input:focus-visible,#lobby select:focus-visible{outline:3px solid #35e0d0;outline-offset:2px}
 #code{text-transform:uppercase;letter-spacing:.2em}
 .box{background:#6d1231;border-radius:18px;padding:18px}.box p{margin-bottom:16px}
+.online .off{display:none!important}#account .in{max-width:560px}#account .box{margin-bottom:14px}#amsg{font-weight:800;color:#ffd257;min-height:1.5em;margin-bottom:8px}.alts{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}.alts button{font-size:16px}#acode{font:400 clamp(20px,6.4vw,32px)/1.2 "Lilita One",sans-serif;color:#ffd257;margin-bottom:14px;white-space:nowrap}#adel{margin-top:18px}
 #rcode{font:400 clamp(64px,14vw,120px)/1 "Lilita One",sans-serif;color:#ffd257}
 #who{list-style:none;margin:0 0 18px;padding:0;display:grid;gap:6px}#who li{display:flex;align-items:center;gap:12px;background:#6d1231;border-radius:12px;padding:10px 14px;font-weight:800}#who i{width:18px;height:18px;border-radius:50%;flex:none}
 #lmsg{font-weight:800;color:#ffd257;min-height:1.5em;margin:16px 0 8px}#lhelp{max-width:66ch;font-size:15px}
@@ -128,7 +133,7 @@ button:disabled{opacity:.45;cursor:default;transform:none}
 <section id="title">
  <h1>One in a Million</h1>
  <p>There is one egg and a whole swarm that wants it. Swim hard, fight dirty, get there first.</p>
- <div class="row"><button class="go" id="play">Dive in</button><button id="friends">Race friends</button><button id="how">How to play</button></div>
+ <div class="row"><button class="go" id="play">Dive in</button><button id="friends">Race friends</button><button id="how">How to play</button><button id="acct" hidden>Sign in</button></div>
 </section>
 
 <div id="hud" hidden>
@@ -144,7 +149,7 @@ button:disabled{opacity:.45;cursor:default;transform:none}
  <header><button id="back" aria-label="Back to title"><svg width="20" height="20"><path d="M13 3L5 10l8 7" fill="none" stroke="#4a0a1f" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><canvas id="hb"></canvas>
   <div><h2 id="hn"></h2><div class="bar"><i id="hbar"></i></div><small id="hp2"></small></div><div class="dna"><span id="dna">0</span><small>DNA</small></div></header>
  <div id="p-race"><div id="lg1" class="lgs"></div><div id="path"></div></div>
- <div id="p-league" hidden><div id="lg2" class="lgs"></div><p id="lnote"></p><ol id="table"></ol><p class="tiny">Computer players fill each league. Friends you race with appear here too, with their score from that day.</p></div>
+ <div id="p-league" hidden><div id="lg2" class="lgs"></div><p id="lnote"></p><ol id="table"></ol><p class="tiny" id="tnote" role="status"></p></div>
  <div id="p-lab" hidden><h3>Upgrades</h3><div id="ups"></div><h3>Starting gadget</h3><div id="kit"></div><p id="kitd"></p></div>
  <div id="p-cups" hidden><p id="cupn"></p><div id="cups"></div></div>
 </div>
@@ -159,10 +164,25 @@ button:disabled{opacity:.45;cursor:default;transform:none}
  <h3>Weapons, traps and tools</h3><div id="items"></div>
 </div></section>
 
+<section id="account" class="sheet" hidden><div class="in">
+ <div class="head"><h2>Your account</h2><button id="ax">Close</button></div>
+ <form id="aform" class="box"><h3 id="atitle"></h3><p id="anote"></p>
+  <label for="an">Player name</label><input id="an" name="username" maxlength="14" autocomplete="username" autocapitalize="off" spellcheck="false">
+  <label for="ac" id="acl">Recovery code</label><input id="ac" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX">
+  <label for="ap" id="apl">Password</label><input id="ap" name="password" type="password" maxlength="100">
+  <button class="go" id="ago">Create account</button>
+  <div class="alts"><button type="button" id="m-new">Create an account</button><button type="button" id="m-in">I have an account</button><button type="button" id="m-lost">Forgot password</button></div></form>
+ <div id="ain" hidden><div id="akey" class="box"><h3>Save this recovery code</h3><p>There is no email on your account, so this code is the only way back in if you forget your password. Write it down or take a screenshot.</p><div id="acode"></div><button type="button" id="acopy">Copy code</button></div>
+  <div class="box"><h3 id="aname"></h3><p id="async"></p><div class="alts"><button id="aout">Sign out</button><button id="adl">Delete account</button></div>
+  <form id="adel" hidden><p>This erases your name, points and trophies for good. Type your password to confirm.</p><label for="adp">Password</label><input id="adp" type="password" autocomplete="current-password"><button>Delete everything</button></form></div></div>
+ <p id="amsg" role="status"></p>
+ <p class="tiny">The server keeps only your player name, a scrambled form of your password and your game progress. Your name and points show in the league tables. Pick a name that is not your real one.</p>
+</div></section>
+
 <section id="lobby" class="sheet" hidden><div class="in">
  <div class="head"><h2>Race friends</h2><button id="lx">Leave</button></div>
  <div id="join">
-  <label for="nick">Your racing name</label><input id="nick" maxlength="14" autocomplete="off" placeholder="Wiggles">
+  <label for="nick" class="off">Your racing name</label><input class="off" id="nick" maxlength="14" autocomplete="off" placeholder="Wiggles">
   <div class="cols"><div class="box"><h3>Start a room</h3><p>You get a four-letter code to send to your friends.</p><button class="go" id="mk">Create room</button></div>
   <form class="box" id="jf"><h3>Join a room</h3><label for="code">Room code</label><input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD"><button class="go" id="jn">Join</button></form></div>
  </div>
@@ -178,6 +198,7 @@ button:disabled{opacity:.45;cursor:default;transform:none}
 <section id="res" class="sheet mid" hidden><div class="in"><canvas id="rc" width="480" height="480"></canvas><h2 id="rh"></h2><p id="rp"></p><ol id="stand"></ol><div id="stats"></div>
  <div class="foot"><button class="go" id="next">Next</button><button id="retry2">Race again</button></div></div></section>
 
+<script src="rules.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

@@ -2,9 +2,14 @@ plugins { id 'com.android.application' }
 
 // The game itself lives two folders up; it is copied in at build time so there is only one copy to edit.
 def gameAssets = layout.buildDirectory.dir('gameAssets')
+// The server the app signs in to, e.g. gradle assembleDebug -PgameServer=https://one-in-a-million.example.workers.dev
+def gameServer = findProperty('gameServer') ?: ''
+
 def copyGame = tasks.register('copyGame', Sync) {
-    from(rootProject.file('..')) { include 'index.html', 'game.js', 'fonts/**' }
+    from(rootProject.file('..')) { include 'index.html', 'game.js', 'rules.js', 'web/**', 'fonts/**' }
     into gameAssets
+    inputs.property('gameServer', gameServer)
+    filesMatching('index.html') { filter { it.replace('name="game-server" content=""', "name=\"game-server\" content=\"${gameServer}\"") } }
 }
 
 android {
