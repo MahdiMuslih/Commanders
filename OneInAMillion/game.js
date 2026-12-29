@@ -24,13 +24,13 @@ const ITEMS = {
 const RACES = [
   { n: 'The big push', d: 'Wide water and clumsy rivals. Learn the ropes.', L: 15000, riv: 15, sp: 1.03, dm: .6, ace: 'Swimothy',
     pal: ['#ff9d86', '#e8506a', '#b3254f', '#8d1741', '#6b0f33', '#4a0a25'], hz: { rbc: 14, mucus: 7, poly: 5, stream: 7 }, items: ['seeker', 'mine', 'turbo', 'slick', 'shield'] },
-  { n: 'Valve alley', d: 'Muscle gates that open and close. Time it or get squeezed.', L: 17500, riv: 17, sp: 1.1, dm: 1, ace: 'Sir Wiggles',
+  { n: 'Valve alley', d: 'Muscle gates that open and close. Time it or get squeezed.', L: 17500, riv: 17, sp: 1.09, dm: 1, ace: 'Sir Wiggles',
     pal: ['#ff8f6b', '#d63a4a', '#8f1a3c', '#701232', '#540c29', '#3a071d'], hz: { gate: 8, rbc: 10, mucus: 9, poly: 5, stream: 6 }, items: ['acid', 'decoy'] },
-  { n: 'The acid bath', d: 'Fizzing pools that burn anything careless.', L: 19500, riv: 18, sp: 1.16, dm: 1.3, ace: 'Gunther',
+  { n: 'The acid bath', d: 'Fizzing pools that burn anything careless.', L: 19500, riv: 18, sp: 1.14, dm: 1.3, ace: 'Gunther',
     pal: ['#e9d25c', '#c98a2e', '#7d3a24', '#622a20', '#48201c', '#2f1414'], hz: { acid: 18, gate: 3, poly: 7, stream: 6, rbc: 6 }, items: ['chain', 'hook'] },
-  { n: 'Immune response', d: 'White cells patrol here. They eat first and never ask.', L: 21500, riv: 20, sp: 1.2, dm: 1.5, ace: 'Baroness Whip',
+  { n: 'Immune response', d: 'White cells patrol here. They eat first and never ask.', L: 21500, riv: 20, sp: 1.18, dm: 1.5, ace: 'Baroness Whip',
     pal: ['#63c7cf', '#2487a3', '#12506f', '#0e3f5b', '#0a2f47', '#071f31'], hz: { wbc: 11, gate: 3, mucus: 8, poly: 6, stream: 7, acid: 4 }, items: ['whistle'] },
-  { n: 'The golden tube', d: 'Everything at once, and King Kevin has never lost.', L: 24000, riv: 22, sp: 1.24, dm: 1.7, ace: 'King Kevin',
+  { n: 'The golden tube', d: 'Everything at once, and King Kevin has never lost.', L: 24000, riv: 22, sp: 1.23, dm: 1.7, ace: 'King Kevin',
     pal: ['#ffc46b', '#ee7a3c', '#a83232', '#86252f', '#651a29', '#42101f'], hz: { gate: 7, acid: 10, wbc: 7, mucus: 6, poly: 7, stream: 9, rbc: 8 }, items: [] }
 ];
 const UPS = [
@@ -148,7 +148,7 @@ function newRace(i) {
   const u = save.up, me = actor('grunt', 0, 60, { name: 'You', me: true, r: 19, body: '#fffaf0', acc: TEAL, hat: 'band', hp: 100 + u.skin * 25, skill: 1, en: 1, lives: 2, slots: [save.kit], cd: 0 });
   me.max = me.hp; G.me = me; G.acts.push(me);
   G.acts.forEach((a, j) => { if (!a.me) { a.p = 30 + floor(j / 5) * 62 + rnd(0, 20); a.x = ((j % 5) - 2) * 95 + rnd(-15, 15); } });
-  me.x = 0; me.p = -30;
+  me.x = 0; me.p = 230; // front of the grid
   // part of the field gets a head start, so there is always someone to hunt
   G.acts.forEach((a, j) => { if (!a.me && (j === 0 || j > 8)) { a.p = j === 0 ? 1500 : 500 + (j - 9) * 190; a.x = mid(a.p) + a.lane * 170; } });
   G.egg = { x: mid(R.L), p: R.L, r: 330 };
@@ -301,17 +301,17 @@ function step(dt) {
         iy = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - joy.dy;
         const m = hypot(ix, iy); if (m > 1) { ix /= m; iy /= m; }
         dash = (keys.ShiftLeft || keys.ShiftRight || dashHeld) && m > .1;
-      } else { [ix, iy] = steerAI(a, dt); if (a.me) dash = a.en > .5 || (a.dashing && a.en > .05); }
+      } else { [ix, iy] = steerAI(a, dt); if (a.me && G.bot === 1) dash = a.en > .5 || (a.dashing && a.en > .05); }
     }
     if (a.me) {
-      sp *= 1 + save.up.tail * .03;
-      if (dash && (a.dashing ? a.en > 0 : a.en > .12)) { if (!a.dashing) sfx.dash(); a.dashing = true; a.en -= dt / (1.7 + save.up.mito * .4); sp *= 1.6; }
+      sp *= 1.24 + save.up.tail * .035;
+      if (dash && (a.dashing ? a.en > 0 : a.en > .12)) { if (!a.dashing) sfx.dash(); a.dashing = true; a.en -= dt / (1.7 + save.up.mito * .4); sp *= 1.5; }
       else { a.dashing = false; a.en = min(1, a.en + dt / (4.6 - save.up.mito * .5)); }
       a.fire -= dt;
       if (run && !G.over && a.fire <= 0 && a.stun <= 0 && (keys.Space || touch || G.bot)) { const t = target(a, 430); if (t || keys.Space) { shoot(a, t || { x: a.x + cos(a.ang) * 200, p: a.p + sin(a.ang) * 200, vx: 0, vy: 0 }, 6 + save.up.enz * 1.5); a.fire = .27; } }
       if (G.bot && a.slots.length && (a.use -= dt) < 0) { a.use = 2; useSlot(0); }
     } else {
-      const gap = a.p - me.p; sp *= a.sp * G.R.sp * (gap > 500 ? lerp(1, .84, smooth(500, 1500, gap)) : lerp(1, 1.1, smooth(-300, -1300, gap)));
+      const gap = a.p - me.p; sp *= a.sp * G.R.sp * (gap > 0 ? lerp(1, .78, smooth(150, 1000, gap)) : lerp(1, 1.08, smooth(-300, -1300, gap)));
       if (run && !G.over) {
         a.cd -= dt; a.use -= dt; if (random() < dt * .25) a.lane = rnd(-.85, .85);
         if (a.cd <= 0) { a.cd = rnd(.4, .8);
