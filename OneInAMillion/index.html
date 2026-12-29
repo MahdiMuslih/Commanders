@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>One in a Million</title>
-<meta name="claude:search" content="A cartoon combat racing game played in the browser. You steer a tiny swimmer up winding living tunnels, popping rivals with weapons, traps and gadgets, and must be first to burrow into the giant golden egg. Five races, an upgrade shop, keyboard and touch controls, bright hand-drawn canvas art. Similar to a kart racer with items or a top-down arcade shooter.">
+<meta name="claude:search" content="A cartoon combat racing game played in the browser. You steer a tiny swimmer up winding living tunnels, popping rivals with weapons, traps and gadgets, and must be first to burrow into the giant golden egg. Five races, an upgrade shop, keyboard and touch controls, bright hand-drawn canvas art. Up to six invited friends can race live with a room code. Similar to a kart racer with items or a top-down arcade shooter.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Figtree:wght@500;700;800&display=swap">
 <style>
@@ -90,6 +90,15 @@ button:disabled{opacity:.45;cursor:default;transform:none}
 #items canvas{width:52px;height:52px;border-radius:14px;background:#fff4e2}
 #items b{display:block;font:400 18px/1.2 "Lilita One",sans-serif}
 #keys{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0 0 24px}#keys dt{font-weight:800;color:#35e0d0}#keys dd{margin:0}
+#lobby label{display:block;font-weight:800;margin-bottom:6px}
+#lobby input,#lobby select{font:700 18px/1.2 Figtree,sans-serif;color:#4a0a1f;background:#fff4e2;border:0;border-radius:12px;min-height:50px;padding:10px 14px;width:100%;max-width:340px;margin-bottom:16px;display:block}
+#lobby input:focus-visible,#lobby select:focus-visible{outline:3px solid #35e0d0;outline-offset:2px}
+#code{text-transform:uppercase;letter-spacing:.2em}
+.box{background:#6d1231;border-radius:18px;padding:18px}.box p{margin-bottom:16px}
+#rcode{font:400 clamp(64px,14vw,120px)/1 "Lilita One",sans-serif;color:#ffd257}
+#who{list-style:none;margin:0 0 18px;padding:0;display:grid;gap:6px}#who li{display:flex;align-items:center;gap:12px;background:#6d1231;border-radius:12px;padding:10px 14px;font-weight:800}#who i{width:18px;height:18px;border-radius:50%;flex:none}
+#lmsg{font-weight:800;color:#ffd257;min-height:1.5em;margin:16px 0 8px}#lhelp{max-width:66ch;font-size:15px}
+#stand{margin:14px 0 0;padding-left:1.4em;font-weight:800;font-size:18px}#stand:empty{display:none}
 #res canvas{width:min(240px,50vw);aspect-ratio:1;margin-bottom:8px}
 #stats{display:flex;gap:28px;flex-wrap:wrap;margin:20px 0 6px}#stats b{display:block;font:400 38px/1 "Lilita One",sans-serif;color:#ffd257}
 </style>
@@ -100,7 +109,7 @@ button:disabled{opacity:.45;cursor:default;transform:none}
 <section id="title">
  <h1>One in a Million</h1>
  <p>There is one egg and a whole swarm that wants it. Swim hard, fight dirty, get there first.</p>
- <div class="row"><button class="go" id="play">Dive in</button><button id="how">How to play</button></div>
+ <div class="row"><button class="go" id="play">Dive in</button><button id="friends">Race friends</button><button id="how">How to play</button></div>
 </section>
 
 <div id="hud" hidden>
@@ -126,10 +135,23 @@ button:disabled{opacity:.45;cursor:default;transform:none}
  <h3>Weapons, traps and tools</h3><div id="items"></div>
 </div></section>
 
-<section id="pause" class="sheet mid" hidden><div class="in"><h2>Paused</h2><p>The others are treading water. They hate it.</p>
+<section id="lobby" class="sheet" hidden><div class="in">
+ <div class="head"><h2>Race friends</h2><button id="lx">Leave</button></div>
+ <div id="join">
+  <label for="nick">Your racing name</label><input id="nick" maxlength="14" autocomplete="off" placeholder="Wiggles">
+  <div class="cols"><div class="box"><h3>Start a room</h3><p>You get a four-letter code to send to your friends.</p><button class="go" id="mk">Create room</button></div>
+  <form class="box" id="jf"><h3>Join a room</h3><label for="code">Room code</label><input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD"><button class="go" id="jn">Join</button></form></div>
+ </div>
+ <div id="room" hidden><div class="cols"><div><h3>Room code</h3><div id="rcode"></div><p id="rnote"></p></div>
+  <div><h3>Swimmers</h3><ul id="who"></ul><h3>Track</h3><select id="track" aria-label="Track"></select><button class="go" id="ng">Start race</button></div></div></div>
+ <p id="lmsg" role="status"></p>
+ <p id="lhelp">Everyone needs to be signed in to Claude and invited to this game: the owner opens Share and adds each friend by email. The public link alone only plays solo. Up to six friends race with equal gear, and the host keeps their game on screen.</p>
+</div></section>
+
+<section id="pause" class="sheet mid" hidden><div class="in"><h2>Paused</h2><p id="ptxt"></p>
  <div class="foot"><button class="go" id="res1">Keep swimming</button><button id="retry1">Restart race</button><button id="quit1">Leave race</button></div></div></section>
 
-<section id="res" class="sheet mid" hidden><div class="in"><canvas id="rc" width="480" height="480"></canvas><h2 id="rh"></h2><p id="rp"></p><div id="stats"></div>
+<section id="res" class="sheet mid" hidden><div class="in"><canvas id="rc" width="480" height="480"></canvas><h2 id="rh"></h2><p id="rp"></p><ol id="stand"></ol><div id="stats"></div>
  <div class="foot"><button class="go" id="next">Next</button><button id="retry2">Race again</button></div></div></section>
 
 <script src="game.js"></script>
