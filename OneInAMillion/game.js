@@ -57,7 +57,49 @@ const KEY = 'one-in-a-million';
 let save = { dna: 0, up: { tail: 0, skin: 0, mito: 0, enz: 0 }, open: 1, kit: 'seeker', best: {}, mute: false, name: '' };
 try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) save = { ...save, ...s, up: { ...save.up, ...s.up } }; } catch (e) {}
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} };
-const unlocked = n => RACES.slice(0, n).flatMap(r => r.items);
+/* ---------- leagues ----------
+   20 levels: 4 leagues of 5 tracks. Wins earn league points, and points alone decide the league. */
+const LEAGUES = [
+  { n: 'Bronze',  c: '#e09a5b', d: '#8a4a1f', from: 0,    win: 100, aces: ['Swimothy', 'Sir Wiggles', 'Gunther', 'Baroness Whip', 'King Kevin'] },
+  { n: 'Silver',  c: '#d5dde8', d: '#71809a', from: 500,  win: 120, aces: ['Slick Rita', 'The Eel', 'Doc Plasma', 'Madam Mitosis', 'Baron Von Tail'] },
+  { n: 'Gold',    c: '#ffcf3f', d: '#b0720c', from: 1100, win: 140, aces: ['Goldie Fin', 'Turbo Nadia', 'Acid Alice', 'Captain Clot', 'Midas'] },
+  { n: 'Diamond', c: '#8eeaff', d: '#2479b8', from: 1800, win: 160, aces: ['Glacier', 'Lady Quartz', 'Null', 'The Surgeon', 'Emperor Zygo'] }
+];
+const leagueOf = p => LEAGUES.reduce((l, g, i) => p >= g.from ? i : l, 0);
+/* level 0..19: the track's theme, made longer, faster and nastier the higher you go */
+const LEVELS = LEAGUES.flatMap((g, l) => RACES.map((r, t) => {
+  const n = l * 5 + t;
+  return { ...r, l, t, no: n, label: `${g.n} ${t + 1}`, L: 12000 + t * 1400 + l * 1900, riv: 12 + t + l * 2, sp: 1 + .38 * (n / 19) ** .8, dm: .5 + n * .12, tough: 1 + n * .09, hold: .79 + n * .007, dig: 6.8 - n * .17,
+    ace: g.aces[t], hz: Object.fromEntries(Object.entries(r.hz).map(([k, v]) => [k, Math.round(v * (.9 + l * .18))])), items: RACES.slice(0, l ? 5 : t + 1).flatMap(q => q.items) };
+}));
+const MORE = ['Blip', 'Captain Squiggle', 'Olga', 'Tiny Tim', 'Wrong Way Ray', 'Pip', 'Marlowe', 'Zoom Zoe', 'Uncle Goo', 'Fizz', 'Lefty', 'Dizzy Dora', 'Sprout', 'Hank', 'Professor Swim', 'Nibbles', 'Jet Lee-Anne', 'Moss', 'Rocket Ron', 'Bubbles', 'Crash Carla', 'Otto', 'Skid', 'Mango', 'Vera', 'Twitch', 'Boris', 'Pepper', 'Loopy Lou', 'Ziggurat', 'Ferris', 'Dot'];
+/* each league's 19 computer players: always the same names, and the ones you meet in its races */
+const CPU = (() => {
+  const rand = seeded(4242), all = [...NAMES, ...MORE]; for (let j = all.length - 1; j > 0; j--) { const k = floor(rand() * (j + 1)); [all[j], all[k]] = [all[k], all[j]]; }
+  return LEAGUES.map((g, l) => g.aces.map((n, i) => ({ n, f: .5 + i * .1, v: .1 })).concat(all.slice(l * 14, l * 14 + 14).map(n => ({ n, f: .02 + rand() * .72, v: rand() }))));
+})();
+/* their scores creep up as you race, but never out of their league */
+function standings(l) {
+  const lo = LEAGUES[l].from, hi = l < 3 ? LEAGUES[l + 1].from - 1 : 2550, me = leagueOf(save.lp) === l;
+  const rows = CPU[l].map(b => ({ n: b.n, s: Math.round(lo + (hi - lo) * min(.96, b.f + b.v * min(.25, save.races * .006))), cpu: true }));
+  for (const [n, s] of Object.entries(save.friends)) if (leagueOf(s) === l) rows.push({ n, s, friend: true });
+  if (me) rows.push({ n: save.name || 'You', s: save.lp, me: true });
+  return rows.sort((a, b) => b.s - a.s || (b.me ? 1 : 0) - (a.me ? 1 : 0));
+}
+const levelOpen = n => save.lp >= LEAGUES[LEVELS[n].l].from && (LEVELS[n].t === 0 || !!save.won[n - 1] || !!save.won[n]);
+const openLevels = () => LEVELS.filter(v => levelOpen(v.no)).map(v => v.no);
+const nextLevel = () => openLevels().filter(n => !save.won[n]).at(-1) ?? openLevels().at(-1);
+const EXTRA = [
+  { k: 'pop10', n: 'Bubble burster', d: 'Pop 10 rivals in one race' }, { k: 'clean', n: 'Untouchable', d: 'Win without losing a life' },
+  { k: 'peace', n: 'Pacifist', d: 'Win without popping anyone' }, { k: 'close', n: 'Last gasp', d: 'Win on your very last life' },
+  { k: 'top', n: 'Top of the table', d: 'Reach first place in your league' }, { k: 'world', n: 'One in a million', d: 'Reach first place in Diamond' },
+  { k: 'pal', n: 'Good company', d: 'Finish a race with friends' }, { k: 'kit', n: 'Fully evolved', d: 'Max out every upgrade' }
+];
+/* older saves had five races and no leagues */
+if (save.lp === undefined) { save.won = {}; for (const k in save.best) save.won[k] = save.best[k]; save.lp = Object.keys(save.won).length * 100; }
+for (const k of ['won', 'cups', 'friends']) if (!save[k] || typeof save[k] !== 'object') save[k] = {};
+save.races = save.races || 0;
+const buzz = n => { try { if (!save.mute) navigator.vibrate?.(n); } catch (e) {} };
 
 /* ---------- sound ---------- */
 let AC, master, noiseBuf, beat = 0, nextBeat = 0;
@@ -113,12 +155,12 @@ const cv = $('c'), g = cv.getContext('2d');
 let W = 1, H = 1, S = 1, dpr = 1;
 function size() {
   dpr = min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight;
-  cv.width = W * dpr; cv.height = H * dpr; S = max(.45, min(W / 660, H / 860));
+  cv.width = W * dpr; cv.height = H * dpr; S = max(.45, min(W / (W < H ? 540 : 660), H / 860));
 }
 addEventListener('resize', size); size();
 
 /* ---------- world ---------- */
-let state = 'title', G = null, T = 0, sel = min(save.open, 5) - 1;
+let state = 'title', G = null, T = 0, sel = nextLevel();
 const cam = { x: 0, y: 0, sh: 0 };
 const mid = p => { const q = min(p, G.L - 1300), f = smooth(0, 900, q); return f * (150 * sin(q / 830 + G.a) + 240 * sin(q / 1900 + G.b)); };
 function wide(p, open) {
@@ -134,7 +176,7 @@ function actor(k, x, p, extra) {
 }
 /* net: { seed, ord: [{ id, name }], my, guest } for a race with friends, else undefined */
 function newRace(i, net) {
-  const R = RACES[i]; random = seeded(net ? net.seed : Math.random() * 2 ** 31 | 0);
+  const R = LEVELS[i]; random = seeded(net ? net.seed : Math.random() * 2 ** 31 | 0);
   G = { i, R, L: R.L, a: rnd(0, 6), b: rnd(0, 6), gates: [], hz: [], caps: [], traps: [], shots: [], parts: [], txt: [], bolts: [], acts: [], t: -3.2, kills: 0, dna: 0, over: 0, feed: [], hums: [], net: !!net, guest: !!(net && net.guest), fx: [], fxId: 0 };
   const P = n => { n = Math.round(n * 1.3); const o = []; for (let j = 0; j < n; j++) o.push(1300 + (R.L - 3000) * (j + rnd(.15, .85)) / n); return o; };
   for (const p of P(R.hz.gate || 0)) G.gates.push({ p, ph: rnd(0, 6), gap: 150 });
@@ -145,11 +187,11 @@ function newRace(i, net) {
     for (let j = 0; j < n; j++) { const q = p + j * rnd(-60, 60), x = mid(q) + rnd(-.72, .72) * (wide(q) - r * .6); if (t !== 'stream' && t !== 'rbc' && G.hz.some(h => h.t !== 'rbc' && h.t !== 'stream' && hypot(h.x - x, h.p - q) < h.r + r + 90)) continue; G.hz.push({ id: G.hz.length, t, x, p: q, hx: x, hp0: q, vx: 0, vy: 0, r, hp: 90, ph: rnd(0, 6) }); }
   }
   for (let p = 800; p < R.L - 500; p += rnd(560, 760)) { const n = random() < .4 ? 3 : 2, c = mid(p), h = wide(p); for (let j = 0; j < n; j++) { const q = { x: c + ((j + .5) / n - .5) * h * 1.4, p: p + rnd(-20, 20), ph: rnd(0, 6), off: 0 }; if (!G.hz.some(z => (z.t === 'poly' || z.t === 'acid') && hypot(z.x - q.x, z.p - q.p) < z.r + 40)) G.caps.push(q); } }
-  const names = [...NAMES]; for (let j = names.length - 1; j > 0; j--) { const k = floor(random() * (j + 1)); [names[j], names[k]] = [names[k], names[j]]; }
+  const names = CPU[R.l].slice(5).map(b => b.n).concat(MORE.concat(NAMES).filter(n => !CPU[R.l].some(b => b.n === n)).slice(0, 12)); for (let j = names.length - 1; j > 0; j--) { const k = floor(random() * (j + 1)); [names[j], names[k]] = [names[k], names[j]]; }
   const kinds = ['grunt', 'speeder', 'grunt', 'gunner', 'bruiser', 'grunt', 'trapper', 'speeder', 'gunner'];
   for (let j = 0; j < R.riv; j++) {
     const k = j ? kinds[(j - 1) % kinds.length] : 'ace', a = actor(k, 0, 0, { name: j ? names[j] : R.ace, skill: rnd(.955, 1.02) });
-    a.hp = a.max = a.max * (1 + i * .24); G.acts.push(a);
+    a.hp = a.max = a.max * R.tough; G.acts.push(a);
   }
   const hum = net ? net.ord : [{ name: 'You' }];
   hum.forEach((h, j) => { // friends race with equal gear, so upgrades decide nothing
@@ -185,7 +227,7 @@ function hurt(a, n, from, kx = 0, ky = 0) {
   if (from && from.hu && a.hu) n *= .6; else if (from && !from.hu) n *= a.hu ? G.R.dm : .22;
   a.hp -= n; a.flash = .12; shove(a, kx, ky); a.dig = max(0, a.dig - n * .008);
   if (n >= 14 && a.on) { shove(a, rnd(-200, 200), -330); a.stun = max(a.stun, .5); }
-  if (a.me) { if (n > 2) { shake(4); sfx.hurt(); } } else if (from && from.hu) a.grudge = 4;
+  if (a.me) { if (n > 2) { shake(4); sfx.hurt(); buzz(25); } } else if (from && from.hu) a.grudge = 4;
   if (a.hp <= 0) kill(a, from);
 }
 function kill(a, from) {
@@ -199,7 +241,7 @@ const prize = a => a.hu ? 15 : a.k === 'ace' ? 40 : a.k === 'bruiser' ? 14 : 9;
 function popFx(a, from) {
   burst(a.x, a.p, 22, a.body, 320, 9); burst(a.x, a.p, 10, a.acc, 260, 6); snd('pop', a.x, a.p);
   feed(from ? `${who(from)} popped ${a.me ? 'you' : a.name}` : `${who(a)} got popped`);
-  if (a.me) shake(12); else if (from && from.me) { say(a.x, a.p, `+${prize(a)} DNA`, GOLD); shake(5); }
+  if (a.me) { shake(12); buzz([60, 40, 90]); } else if (from && from.me) { say(a.x, a.p, `+${prize(a)} DNA`, GOLD); shake(5); buzz(18); }
 }
 function blastFx(x, p, R) {
   snd('boom', x, p); if (near(x, p)) shake(6);
@@ -255,7 +297,7 @@ function banner(s, t = 1.6) { $('msg').textContent = s; banT = t; }
 /* ---------- input ---------- */
 const keys = {}, joy = { id: null, x: 0, y: 0, dx: 0, dy: 0 };
 let touch = false, dashHeld = false, slotsDirty = true;
-function useSlot(i) { if (state !== 'race' || G.t < 0 || G.over || !G.me.alive || !G.me.slots[i]) return; if (G.guest) { NET.use = [NET.use[0] + 1, i]; put('iname', ITEMS[G.me.slots[i]].n); G.nameT = 1.4; return; } const k = G.me.slots.splice(i, 1)[0]; slotsDirty = true; useItem(G.me, k); }
+function useSlot(i) { if (state !== 'race' || G.t < 0 || G.over || !G.me.alive || !G.me.slots[i]) return; if (G.guest) { NET.use = [NET.use[0] + 1, i]; put('iname', ITEMS[G.me.slots[i]].n); G.nameT = 1.4; return; } const k = G.me.slots.splice(i, 1)[0]; slotsDirty = true; useItem(G.me, k); buzz(12); }
 addEventListener('keydown', e => {
   if (state !== 'race') { if ((e.code === 'KeyP' || e.code === 'Escape') && state === 'pause') resume(); return; }
   if (/^(Arrow|Space)/.test(e.code)) e.preventDefault();
@@ -273,7 +315,7 @@ $('dash').addEventListener('pointerdown', e => { dashHeld = true; try { e.target
 for (const n of ['pointerup', 'pointercancel']) $('dash').addEventListener(n, () => { dashHeld = false; });
 cv.addEventListener('contextmenu', e => e.preventDefault()); $('hud').addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('blur', () => { if (state === 'race' && !G.over && !G.net) pause(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'race' && !G.over && !G.net) pause(); });
+document.addEventListener('visibilitychange', () => { if (AC) document.hidden ? AC.suspend() : AC.resume(); if (document.hidden && state === 'race' && !G.over && !G.net) pause(); });
 
 /* ---------- simulation ---------- */
 function steerAI(a, dt) {
@@ -327,7 +369,7 @@ const move = (a, dt) => {
     blaster(a, dt, keys.Space, touch || G.bot);
     if (G.bot && a.slots.length && run && (a.use -= dt) < 0) { a.use = 2; useSlot(0); }
   } else {
-    const gap = a.p - (G.front ?? 0); sp *= a.sp * G.R.sp * (gap > 0 ? lerp(1, .78, smooth(150, 1000, gap)) : lerp(1, 1.08, smooth(-300, -1300, gap)));
+    const gap = a.p - (G.front ?? 0); sp *= a.sp * G.R.sp * (gap > 0 ? lerp(1, G.R.hold, smooth(150, 1000, gap)) : lerp(1, 1.08, smooth(-300, -1300, gap)));
     if (run && !G.over) {
       a.cd -= dt; a.use -= dt; if (random() < dt * .25) a.lane = rnd(-.85, .85);
       if (a.cd <= 0) { a.cd = rnd(.4, .8);
@@ -368,12 +410,12 @@ function step(dt) {
       a.x = e.x + ex / ed * (e.r + a.r - 2); a.p = e.p + ey / ed * (e.r + a.r - 2);
       if (a.stun <= 0 && !G.over) { a.on = true; a.ang = atan2(-ey, -ex);
         if (!a.dig && !a.me) { banner(`${a.name} is burrowing in! Knock them off!`, 2.2); sfx.tick(); } if (!a.dig && a.me) banner('Hold on!', 1.5);
-        a.dig += dt / (a.hu ? 3 : 6.5 - G.i * .55); if (random() < .3) burst(a.x, a.p, 1, GOLD, 160, 6); if (a.dig >= 1) finish(a); }
+        a.dig += dt / (a.hu ? 3 : G.R.dig); if (random() < .3) burst(a.x, a.p, 1, GOLD, 160, 6); if (a.dig >= 1) finish(a); }
     } else a.dig = max(0, a.dig - dt * .5);
     // capsules
     for (const q of G.caps) if (!(q.off > 0) && abs(q.p - a.p) < 50 && hypot(q.x - a.x, q.p - a.p) < a.r + 24) {
       if (!a.hu && (a.slots.length || random() < .6)) { q.off = 6; continue; }
-      q.off = a.hu ? 1e9 : 6; const pool = unlocked(G.i + 1).filter(k => a.hu || k !== 'decoy'); let k = pick(pool);
+      q.off = a.hu ? 1e9 : 6; const pool = G.R.items.filter(k => a.hu || k !== 'decoy'); let k = pick(pool);
       if (a.hu) { const rank = 1 + G.acts.filter(b => b.alive && b.p > a.p).length; if (rank <= 2 && k === 'turbo' && random() < .5) k = 'mine'; if (rank > 6 && k === 'mine') k = pick(['seeker', 'turbo']);
         burst(q.x, q.p, 12, TEAL, 220, 6); if (a.me) sfx.get(); if (a.slots.length < 3) { a.slots.push(k); if (a.me) { slotsDirty = true; say(q.x, q.p, ITEMS[k].n, CREAM, 20); } } else { a.dna += 4; if (a.me) say(q.x, q.p, '+4 DNA', GOLD); } }
       else { a.slots.push(k); a.use = rnd(1.5, 5); }
@@ -614,30 +656,84 @@ function hud() {
 function show(s) { state = s; const m = { title: 'title', garage: 'garage', help: 'help', lobby: 'lobby', pause: 'pause', result: 'res' }; for (const id of Object.values(m)) $(id).hidden = m[s] !== id; $('hud').hidden = !(s === 'race' || s === 'pause'); for (const k in keys) delete keys[k]; joy.id = null; joy.dx = joy.dy = 0; dashHeld = false; }
 function pause() { show('pause'); $('retry1').hidden = G.net; put('ptxt', G.net ? 'The race is still going without you!' : 'The others are treading water. They hate it.'); $('res1').focus(); } function resume() { document.activeElement.blur(); audio(); show('race'); }
 function begin() { if (NET) leave(); audio(); document.activeElement.blur(); $('msg').textContent = $('iname').textContent = ''; newRace(sel); show('race'); }
-function garage() {
-  show('garage'); put('dna', String(save.dna));
-  $('races').innerHTML = RACES.map((r, i) => `<button id="race${i}" aria-pressed="${i === sel}" ${i < save.open ? '' : 'disabled'}><i style="background:${r.pal[1]}">${i + 1}</i><span>${r.n}<small>${i < save.open ? r.d + (save.best[i] ? ` Best time ${save.best[i].toFixed(1)}s.` : '') : `Win race ${i} to open`}</small></span></button>`).join('');
-  RACES.forEach((r, i) => $('race' + i).onclick = () => { sel = i; garage(); $('race' + i).focus(); });
-  $('ups').innerHTML = UPS.map(u => { const l = save.up[u.k]; return `<div class="up"><span><b>${u.n}</b><span class="pips">${COST.map((_, i) => `<u class="${i < l ? 'on' : ''}"></u>`).join('')}</span><small>${u.d}</small></span><button id="up-${u.k}" ${l > 3 || save.dna < COST[l] ? 'disabled' : ''} aria-label="Buy ${u.n}">${l > 3 ? 'Max' : COST[l]}</button></div>`; }).join('');
-  UPS.forEach(u => $('up-' + u.k).onclick = () => { save.dna -= COST[save.up[u.k]++]; store(); audio(); sfx.get(); garage(); });
-  const ks = unlocked(save.open); if (!ks.includes(save.kit)) save.kit = ks[0];
+/* ---------- badges and cups ---------- */
+function badge(c, l, s = 120) { // league shield, drawn in a square of side s
+  const g = LEAGUES[l], u = s / 120; c.save(); c.scale(u, u); c.lineJoin = 'round';
+  const shield = (k, f) => { c.fillStyle = f; c.beginPath(); c.moveTo(60, 60 - 52 * k); c.bezierCurveTo(60 + 20 * k, 60 - 40 * k, 60 + 34 * k, 60 - 40 * k, 60 + 46 * k, 60 - 40 * k); c.bezierCurveTo(60 + 50 * k, 60 + 10 * k, 60 + 30 * k, 60 + 40 * k, 60, 60 + 54 * k); c.bezierCurveTo(60 - 30 * k, 60 + 40 * k, 60 - 50 * k, 60 + 10 * k, 60 - 46 * k, 60 - 40 * k); c.bezierCurveTo(60 - 34 * k, 60 - 40 * k, 60 - 20 * k, 60 - 40 * k, 60, 60 - 52 * k); c.fill(); };
+  shield(1.06, INK); shield(.98, g.c); shield(.78, g.d); c.save(); shield(.78, g.d); c.clip(); c.fillStyle = '#ffffff22'; c.beginPath(); c.moveTo(0, 0); c.lineTo(66, 0); c.lineTo(34, 120); c.lineTo(0, 120); c.fill(); c.restore();
+  swimmer(c, 60, 50, -PI / 2, 17, { body: '#fffaf0', acc: TEAL, hat: l === 3 ? 'crown' : 'band', me: 1, ph: 1, amp: .8 });
+  c.fillStyle = g.c; for (let i = 0; i <= l; i++) { const x = 60 + (i - l / 2) * 15; c.beginPath(); for (let k = 0; k < 10; k++) { const a = k * PI / 5 - PI / 2, r = k % 2 ? 3 : 7; c.lineTo(x + cos(a) * r, 92 - abs(i - l / 2) * 3 + sin(a) * r); } c.fill(); }
+  c.restore();
+}
+function cup(c, col, dark, won, mark, s = 120) {
+  const u = s / 120; c.save(); c.scale(u, u); c.lineJoin = c.lineCap = 'round'; if (!won) { col = '#8a2747'; dark = '#5b1530'; }
+  c.strokeStyle = INK; c.lineWidth = 15; const ears = () => { c.beginPath(); c.moveTo(34, 30); c.bezierCurveTo(6, 28, 12, 64, 42, 62); c.moveTo(86, 30); c.bezierCurveTo(114, 28, 108, 64, 78, 62); c.stroke(); }; ears(); c.strokeStyle = col; c.lineWidth = 7; ears();
+  c.strokeStyle = INK; c.lineWidth = 5; const part = (f, d) => { c.fillStyle = f; c.beginPath(); d(); c.closePath(); c.stroke(); c.fill(); };
+  part(dark, () => { c.moveTo(53, 72); c.lineTo(67, 72); c.lineTo(70, 94); c.lineTo(50, 94); }); part(dark, () => { c.rect(36, 92, 48, 15); });
+  part(col, () => { c.moveTo(30, 18); c.lineTo(90, 18); c.bezierCurveTo(90, 56, 80, 76, 60, 78); c.bezierCurveTo(40, 76, 30, 56, 30, 18); });
+  c.fillStyle = dark; c.globalAlpha = .4; c.beginPath(); c.moveTo(70, 18); c.lineTo(90, 18); c.bezierCurveTo(90, 56, 80, 76, 60, 78); c.bezierCurveTo(72, 66, 74, 44, 70, 18); c.fill(); c.globalAlpha = won ? .75 : .15; c.fillStyle = '#fff'; c.fillRect(38, 24, 6, 26); c.globalAlpha = 1;
+  c.fillStyle = won ? INK : '#c06a86'; c.font = '26px "Lilita One",sans-serif'; c.textAlign = 'center'; c.fillText(won ? mark : '?', 60, 54); c.restore();
+}
+const draw = (cvs, f) => { cvs.width = cvs.height = 200; f(cvs.getContext('2d')); };
+
+/* ---------- hub ---------- */
+let tab = 'race', seeL = leagueOf(save.lp);
+const el = (t, cls, ...kids) => { const e = document.createElement(t); if (cls) e.className = cls; e.append(...kids); return e; };
+function garage(to) {
+  if (to) tab = to; show('garage'); const l = leagueOf(save.lp), g = LEAGUES[l], up = LEAGUES[l + 1];
+  if (!levelOpen(sel)) sel = nextLevel();
+  draw($('hb'), c => badge(c, l, 200)); put('hn', `${g.n} league`); put('hp2', up ? `${save.lp} points, ${up.from - save.lp} to ${up.n}` : `${save.lp} points`); $('hbar').style.width = `${up ? (save.lp - g.from) / (up.from - g.from) * 100 : 100}%`; $('hbar').style.background = g.c; put('dna', String(save.dna));
+  for (const t of ['race', 'league', 'lab', 'cups']) { $('p-' + t).hidden = t !== tab; $('t-' + t).setAttribute('aria-selected', t === tab); }
+  $('go').hidden = tab !== 'race'; ({ race: raceTab, league: leagueTab, lab: labTab, cups: cupsTab })[tab]();
+}
+const chips = (id, fn, lock) => $(id).replaceChildren(...LEAGUES.map((g, i) => { const c = el('canvas'), b = el('button', '', c, el('span', '', g.n)); draw(c, k => badge(k, i, 200)); b.id = id + i; b.setAttribute('aria-pressed', i === seeL); b.disabled = lock && save.lp < g.from; b.onclick = () => { seeL = i; fn(i); garage(); $(id + i).focus(); }; return b; }));
+function raceTab() {
+  seeL = LEVELS[sel].l; chips('lg1', i => { sel = openLevels().filter(n => LEVELS[n].l === i).filter((n, _, a) => !save.won[n] || a.every(m => save.won[m])).at(-1); }, true);
+  $('path').replaceChildren(...LEVELS.filter(v => v.l === seeL).reverse().map(v => {
+    const open = levelOpen(v.no), n = el('i', '', save.won[v.no] ? '' : String(v.t + 1)), best = save.won[v.no], b = el('button', 'lv', n, el('span', '', v.n, el('small', '', !open ? `Win ${v.label.replace(/\d/, v.t)} to open` : best ? `Won in ${best}s` : `${v.riv} rivals, led by ${v.ace}`)));
+    n.style.background = v.pal[1]; if (best) { const c = el('canvas'); draw(c, k => cup(k, LEAGUES[v.l].c, LEAGUES[v.l].d, true, String(v.t + 1), 200)); n.append(c); }
+    b.style.setProperty('--x', [0, 1, 2, 1, 0][v.t]); b.id = 'lv' + v.no; b.disabled = !open; b.setAttribute('aria-pressed', v.no === sel); b.onclick = () => { sel = v.no; garage(); $('lv' + v.no).focus(); }; return b;
+  }));
+  put('start', `Race ${LEVELS[sel].label}`);
+}
+function leagueTab() {
+  chips('lg2', () => {}, false); const rows = standings(seeL), next = LEAGUES[seeL + 1];
+  put('lnote', next ? `${LEAGUES[seeL].from} to ${next.from - 1} points. Reach ${next.from} to move up.` : `${LEAGUES[seeL].from} points and up. The very best.`);
+  $('table').replaceChildren(...rows.map((r, i) => el('li', r.me ? 'me' : '', el('b', '', String(i + 1)), el('span', '', r.n, el('small', '', r.me ? 'You' : r.friend ? 'Friend' : 'Computer')), el('em', '', String(r.s)))));
+  $('table').querySelector('.me')?.scrollIntoView({ block: 'center' });
+}
+function labTab() {
+  $('ups').innerHTML = UPS.map(u => { const l = save.up[u.k]; return `<div class="up"><span><b>${u.n}</b><span class="pips">${COST.map((_, i) => `<u class="${i < l ? 'on' : ''}"></u>`).join('')}</span><small>${u.d}</small></span><button id="up-${u.k}" ${l > 3 || save.dna < COST[l] ? 'disabled' : ''} aria-label="Buy ${u.n}">${l > 3 ? 'Max' : COST[l] + ' DNA'}</button></div>`; }).join('');
+  UPS.forEach(u => $('up-' + u.k).onclick = () => { save.dna -= COST[save.up[u.k]++]; if (UPS.every(q => save.up[q.k] > 3)) save.cups.kit = 1; store(); audio(); sfx.get(); buzz(20); garage(); });
+  const ks = LEVELS[max(...openLevels())].items; if (!ks.includes(save.kit)) save.kit = ks[0];
   $('kit').innerHTML = ks.map(k => `<button id="kit-${k}" aria-label="${ITEMS[k].n}" aria-pressed="${k === save.kit}"><canvas></canvas></button>`).join('');
   ks.forEach(k => { const b = $('kit-' + k); iconCanvas(b.firstChild, k); b.onclick = () => { save.kit = k; store(); garage(); $('kit-' + k).focus(); }; });
   put('kitd', `${ITEMS[save.kit].n}. ${ITEMS[save.kit].d}`);
 }
+function cupsTab() {
+  const one = (won, col, dark, mark, n, d) => { const c = el('canvas'); draw(c, k => cup(k, col, dark, won, mark, 200)); return el('div', won ? 'cup' : 'cup no', c, el('b', '', n), el('small', '', d)); };
+  put('cupn', `${Object.keys(save.won).length + EXTRA.filter(e => save.cups[e.k]).length} of ${LEVELS.length + EXTRA.length} trophies won`);
+  $('cups').replaceChildren(el('h3', '', 'Special trophies'), el('div', 'grid', ...EXTRA.map(e => one(!!save.cups[e.k], TEAL, '#11756f', '★', e.n, e.d))),
+    ...LEAGUES.flatMap((g, l) => [el('h3', '', `${g.n} cups`), el('div', 'grid five', ...LEVELS.filter(v => v.l === l).map(v => one(!!save.won[v.no], g.c, g.d, String(v.t + 1), v.n, save.won[v.no] ? `${save.won[v.no]}s` : 'Not won yet')))]));
+}
+function award(k, got) { if (!save.cups[k]) { save.cups[k] = 1; got.push(EXTRA.find(e => e.k === k).n); } }
 function result() {
   if (G.net) return netResult();
-  $('stand').textContent = ''; $('retry2').hidden = false; const me = G.me;
-  const win = G.win, final = win && G.i === 4, bonus = win ? 60 + G.i * 25 : 15, got = me.dna + bonus; save.dna += got; let fresh = [];
-  if (win) { if (!save.best[G.i] || G.t < save.best[G.i]) save.best[G.i] = +G.t.toFixed(1); if (G.i < 4 && G.i + 2 > save.open) { save.open = G.i + 2; fresh = RACES[G.i + 1].items; } }
-  store(); show('result');
-  put('rh', final ? 'Nine months later' : win ? 'You made it' : G.winner ? `${G.winner.name} takes the egg` : 'Absorbed');
-  put('rp', final ? 'Seven pounds, two ounces, and already wearing the headband. You beat every last one of them.' : win ? (fresh.length ? `Race ${G.i + 2} is open, and capsules can now hold ${fresh.map(k => ITEMS[k].n.toLowerCase()).join(' and ')}.` : 'Out of the whole swarm, it was you.') : G.winner ? 'You were this close. Spend your DNA on something mean and try again.' : 'Your spares ran out. Keep a shield handy and stay off the hazards.');
-  $('stats').innerHTML = [[me.kills, 'rivals popped'], [`${G.t.toFixed(1)}s`, 'race time'], [`+${got}`, 'DNA earned']].map(([a, b]) => `<div><b>${a}</b>${b}</div>`).join('');
-  put('next', win && !final ? 'Next race' : 'Upgrades'); if (win && !final) sel = min(4, G.i + 1);
+  $('stand').textContent = ''; $('retry2').hidden = false; const me = G.me, win = G.win, v = G.R, lg = LEAGUES[v.l], was = leagueOf(save.lp), first = win && !save.won[v.no], got = [];
+  const place = win ? 1 : max(2, G.rank), pts = win ? first ? lg.win : lg.win / 4 : G.winner && !save.won[v.no] ? { 2: 30, 3: 20 }[place] || 0 : 0, dna = me.dna + (win ? 50 + v.no * 8 : 15);
+  save.lp += pts; save.dna += dna; save.races++;
+  if (win) { save.won[v.no] = min(save.won[v.no] || 1e9, +G.t.toFixed(1)); if (me.lives === 2) award('clean', got); if (me.lives === 0) award('close', got); if (!me.kills) award('peace', got); }
+  if (me.kills >= 10) award('pop10', got);
+  const now = leagueOf(save.lp); if (standings(now)[0].me) { award('top', got); if (now === 3) award('world', got); }
+  store(); show('result'); const final = first && v.no === 19, rose = now > was, more = win && v.t < 4 ? v.no + 1 : null;
+  put('rh', final ? 'Nine months later' : rose ? `Welcome to ${LEAGUES[now].n}` : win ? 'You made it' : G.winner ? `${G.winner.name} takes the egg` : 'Absorbed');
+  put('rp', final ? 'Seven pounds, two ounces, and already wearing the headband. You beat every last one of them.' : rose ? `Your points moved you up a league. The swimmers here are faster and meaner.` : win ? first ? `You win the ${v.label} cup.` : 'Another win for the record. Repeat wins earn a quarter of the points.' : G.winner ? pts ? `${ord(place)} place still earns league points. Upgrade and come back.` : 'Finish in the top three to earn league points.' : 'Your spares ran out. Keep a shield handy and stay off the hazards.');
+  if (got.length) put('rp', `${$('rp').textContent} New trophy: ${got.join(', ')}.`);
+  $('stats').innerHTML = [[`+${pts}`, 'league points'], [`+${dna}`, 'DNA'], [me.kills, 'popped'], [`${G.t.toFixed(1)}s`, 'time']].map(([a, b]) => `<div><b>${a}</b>${b}</div>`).join('');
   const c = $('rc').getContext('2d'); c.clearRect(0, 0, 480, 480);
-  if (final) baby(c); else if (win) { egg(c, 240, 240, 190, 0, 'awake'); heart(c, 390, 90, 30); heart(c, 90, 110, 20); } else { swimmer(c, 240, 200, -PI / 2, 95, { body: '#fffaf0', acc: TEAL, hat: 'band', dead: 1, ph: 2 }); }
-  $('next').focus();
+  if (final) baby(c); else if (rose) badge(c, now, 480); else if (win) cup(c, lg.c, lg.d, true, String(v.t + 1), 480); else swimmer(c, 240, 200, -PI / 2, 95, { body: '#fffaf0', acc: TEAL, hat: 'band', dead: 1, ph: 2 });
+  sel = rose ? now * 5 : more !== null && levelOpen(more) ? more : sel; $('next').dataset.to = win ? 'race' : 'lab'; put('next', final ? 'See the table' : win ? 'Continue' : 'Upgrades'); if (final) $('next').dataset.to = 'league';
+  if (rose) sfx.win(); $('next').focus();
 }
 function baby(c) {
   dot(c, 240, 240, 200, '#e8506a'); oval(c, 240, 420, 130, 90, 0, INK); oval(c, 240, 420, 124, 84, 0, '#fff4e2');
@@ -650,8 +746,8 @@ function baby(c) {
 $('items').innerHTML = Object.entries(ITEMS).map(([k, i]) => `<div><canvas data-k="${k}"></canvas><span><b>${i.n}</b>${i.k}. ${i.d}</span></div>`).join('');
 for (const c of $('items').querySelectorAll('canvas')) iconCanvas(c, c.dataset.k);
 $('play').onclick = () => { audio(); garage(); }; $('how').onclick = () => { show('help'); $('hx').focus(); }; $('hx').onclick = () => show('title');
-$('back').onclick = () => show('title'); $('start').onclick = begin; $('res1').onclick = resume; $('retry1').onclick = $('retry2').onclick = () => { sel = G.i; begin(); };
-$('quit1').onclick = () => { if (NET) { leave(); lobby(); } else garage(); }; $('next').onclick = () => NET ? lobby() : garage(); $('pz').onclick = pause;
+$('back').onclick = () => show('title'); for (const t of ['race', 'league', 'lab', 'cups']) $('t-' + t).onclick = () => { if (t !== 'race') seeL = leagueOf(save.lp); $('garage').scrollTop = 0; garage(t); }; $('start').onclick = begin; $('res1').onclick = resume; $('retry1').onclick = $('retry2').onclick = () => { sel = G.i; begin(); };
+$('quit1').onclick = () => { if (NET) { leave(); lobby(); } else garage(); }; $('next').onclick = () => NET ? lobby() : garage($('next').dataset.to); $('pz').onclick = pause;
 $('snd').onclick = () => { save.mute = !save.mute; store(); if (master) master.gain.value = save.mute ? 0 : .5; speaker(); $('snd').blur(); }; speaker();
 
 /* ---------- racing friends ----------
@@ -684,7 +780,7 @@ async function enter(code, host) {
   if (state !== 'lobby') { if (t) t.leave(); return; }
   if (!t) return put('lmsg', why === 'upstream_error' || why === 'limit_reached' ? 'The connection dropped out. Try again in a moment.' : 'Could not connect. You need to be signed in to Claude and invited to this game by its owner.');
   NET = { t, code, host, hostId: null, since: performance.now(), sent: 0, use: [0, 0], track: sel, gid: 0, race: null, gone: {}, seen: null, seenAt: 0 };
-  t.send(host ? { n: save.name, h: 1, ph: 'lobby', tr: sel, g: null, s: null } : { n: save.name, i: null });
+  t.send(host ? { n: save.name, sc: save.lp, h: 1, ph: 'lobby', tr: sel, g: null, s: null } : { n: save.name, sc: save.lp, i: null });
   put('lmsg', host ? '' : 'Looking for the room...'); lobby(1);
 }
 function leave() { if (NET) { NET.t.leave(); NET = null; } }
@@ -743,10 +839,10 @@ function netTick(now) {
       const h = ps.find(p => p.id === NET.hostId);
       if (!h) { NET.lost ||= now; if (now - NET.lost > 5000) { leave(); lobby(); return put('lmsg', 'The host left, so the room closed.'); } }
       else {
-        NET.lost = 0; const d = h.d; NET.track = num(d.tr, 0, 4) | 0;
+        NET.lost = 0; const d = h.d; NET.track = num(d.tr, 0, 19) | 0;
         if (d.ph === 'race' && d.g && d.s && d.g.id !== NET.gid) {
           const ord = arr(d.g.o).slice(0, MAXP).map(o => ({ id: String(arr(o)[0]), name: clean(arr(o)[1]) })), mine = ord.findIndex(o => o.id === my);
-          if (mine >= 0) { NET.gid = d.g.id; NET.use = [0, 0]; newRace(num(d.g.i, 0, 4) | 0, { seed: num(d.g.seed, 0, 2 ** 31), ord, my: mine, guest: true }); G.t = num(d.s.t, -5, 900); clearHud(); show('race'); NET.seenAt = now; }
+          if (mine >= 0) { NET.gid = d.g.id; NET.use = [0, 0]; newRace(num(d.g.i, 0, 19) | 0, { seed: num(d.g.seed, 0, 2 ** 31), ord, my: mine, guest: true }); G.t = num(d.s.t, -5, 900); clearHud(); show('race'); NET.seenAt = now; }
           else if (state === 'lobby') put('lmsg', 'A race is on. You are in the next one.');
         }
         const on = G && G.guest && d.g && d.g.id === NET.gid && (state === 'race' || state === 'pause');
@@ -805,18 +901,25 @@ function guestStep(dt) {
   ambient(dt);
 }
 function netResult() {
-  const me = G.me, w = G.winner, got = me.dna + (G.win ? 60 : 20); save.dna += got; store(); show('result');
-  put('rh', G.win ? 'You made it' : w ? `${w.name} takes the egg` : 'Nobody made it'); put('rp', G.win ? 'Your friends will never hear the end of this.' : w && !w.hu ? 'A rival beat the lot of you. Team up next time?' : w ? 'Demand a rematch.' : 'The tunnel wins this one.');
+  const me = G.me, w = G.winner, got = me.dna + (G.win ? 60 : 20); save.dna += got; const cups = []; if (G.hums.length > 1) award('pal', cups);
+  for (const p of NET ? NET.t.peers() : []) if (p.id !== NET.t.me() && Number.isFinite(p.d.sc)) save.friends[clean(p.d.n)] = Math.round(num(p.d.sc, 0, 99999));
+  for (const k of Object.keys(save.friends).slice(0, -30)) delete save.friends[k];
+  store(); show('result');
+  put('rh', G.win ? 'You made it' : w ? `${w.name} takes the egg` : 'Nobody made it'); put('rp', G.win ? 'Your friends will never hear the end of this.' : w && !w.hu ? 'A rival beat the lot of you. Team up next time?' : w ? 'Demand a rematch.' : 'The tunnel wins this one.'); if (cups.length) put('rp', `${$('rp').textContent} New trophy: ${cups[0]}.`);
   $('stand').replaceChildren(...[...G.hums].sort((a, b) => (b === w) - (a === w) || b.p - a.p).map(h => { const li = document.createElement('li'); li.textContent = `${h.name}${h.me ? ' (you)' : ''}, ${h.kills} popped`; return li; }));
   $('stats').innerHTML = [[me.kills, 'rivals popped'], [`${G.t.toFixed(1)}s`, 'race time'], [`+${got}`, 'DNA earned']].map(([a, b]) => `<div><b>${a}</b>${b}</div>`).join('');
   const c = $('rc').getContext('2d'); c.clearRect(0, 0, 480, 480); if (w && w.hu) { egg(c, 240, 200, 150, 0, 'awake'); swimmer(c, 240, 385, -PI / 2, 60, { body: '#fffaf0', acc: w.acc, hat: 'band', me: 1, ph: 2 }); } else swimmer(c, 240, 200, -PI / 2, 95, { body: '#fffaf0', acc: me.acc, hat: 'band', dead: 1, ph: 2 });
   put('next', 'Back to the room'); $('retry2').hidden = true; if (NET?.host) NET.t.send({ s: snapshot() }); $('next').focus();
 }
-$('track').innerHTML = RACES.map((r, i) => `<option value="${i}">${r.n}</option>`).join('');
+$('track').innerHTML = LEAGUES.map((g, l) => `<optgroup label="${g.n}">${LEVELS.filter(v => v.l === l).map(v => `<option value="${v.no}">${v.label}: ${v.n}</option>`).join('')}</optgroup>`).join('');
 $('track').onchange = e => { if (NET?.host) { NET.track = +e.target.value; NET.t.send({ tr: NET.track }); } };
 $('friends').onclick = () => { audio(); lobby(); }; $('lx').onclick = () => { leave(); show('title'); }; $('ng').onclick = () => { audio(); startNet(); };
 $('mk').onclick = () => enter(Array.from({ length: 4 }, () => pick([...'ABCDEFGHJKLMNPQRSTUVWXYZ'])).join(''), true);
 $('jf').onsubmit = e => { e.preventDefault(); const c = $('code').value.toUpperCase().replace(/[^A-Z]/g, ''); if (c.length === 4) enter(c, false); else put('lmsg', 'Room codes are four letters.'); };
+
+/* Android back button: true when the game used it, false to leave the app */
+window.gameBack = () => { if (state === 'title') return false; if (state === 'race') { if (!G.over) pause(); } else if (state === 'pause') resume(); else if (state === 'lobby') { leave(); show('title'); } else if (state === 'result') $('next').click(); else show('title'); return true; };
+if (/OneInAMillionApp/.test(navigator.userAgent)) { $('friends').hidden = true; touch = true; document.body.classList.add('touch'); } // friend races need the claude.ai page
 
 /* ---------- loop ---------- */
 let last = 0, acc = 0;
@@ -829,5 +932,5 @@ function frame(now) {
 }
 requestAnimationFrame(frame);
 /* small hook for automated play-testing */
-window.oneInAMillion = { get G() { return G; }, get state() { return state; }, save, begin, step, select: i => { sel = i; }, get NET() { return NET; } };
+window.oneInAMillion = { get G() { return G; }, get state() { return state; }, save, begin, step, select: i => { sel = i; }, get NET() { return NET; }, LEVELS, standings };
 }

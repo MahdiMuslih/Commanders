@@ -3,10 +3,12 @@
 <head>
 <meta charset="utf-8">
 <title>One in a Million</title>
-<meta name="claude:search" content="A cartoon combat racing game played in the browser. You steer a tiny swimmer up winding living tunnels, popping rivals with weapons, traps and gadgets, and must be first to burrow into the giant golden egg. Five races, an upgrade shop, keyboard and touch controls, bright hand-drawn canvas art. Up to six invited friends can race live with a room code. Similar to a kart racer with items or a top-down arcade shooter.">
+<meta name="claude:search" content="A cartoon combat racing game played in the browser. You steer a tiny swimmer up winding living tunnels, popping rivals with weapons, traps and gadgets, and must be first to burrow into the giant golden egg. Twenty levels across bronze, silver, gold and diamond leagues, with league tables, trophies and an upgrade lab. Made for phones held upright, with touch and keyboard controls, bright hand-drawn canvas art. Up to six invited friends can race live with a room code. Similar to a kart racer with items or a top-down arcade shooter.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Figtree:wght@500;700;800&display=swap">
+<meta name="theme-color" content="#4a0a1f">
 <style>
+@font-face{font-family:"Lilita One";src:url(fonts/lilita.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Figtree;src:url(fonts/figtree.woff2) format("woff2");font-weight:500 800;font-display:swap}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:#7d1230;color:#fff4e2;color-scheme:dark;font:500 16px/1.5 Figtree,system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;
@@ -66,11 +68,6 @@ button:disabled{opacity:.45;cursor:default;transform:none}
 .dna{font:400 26px/1 "Lilita One",sans-serif;color:#ffd257}
 .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:28px}
 .cols h3,.sheet h3{font-size:22px;margin-bottom:10px}
-#races{display:grid;gap:8px}
-#races button{display:grid;grid-template-columns:52px 1fr;gap:14px;align-items:center;text-align:left;width:100%;padding:8px 14px 8px 8px;background:#6d1231;color:#fff4e2;box-shadow:none}
-#races button[aria-pressed=true]{background:#fff4e2;color:#4a0a1f}
-#races i{width:52px;height:52px;border-radius:12px;display:grid;place-items:center;font:400 26px/1 "Lilita One",sans-serif;color:#fff}
-#races small,#ups small{display:block;font:500 14px/1.35 Figtree,sans-serif}
 #ups{display:grid;gap:8px;margin-bottom:20px}
 .up{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;background:#6d1231;border-radius:14px;padding:10px 10px 10px 14px}
 .up b{font:400 19px/1.2 "Lilita One",sans-serif}
@@ -83,6 +80,28 @@ button:disabled{opacity:.45;cursor:default;transform:none}
 #kitd{margin-top:8px;min-height:3em}
 .foot{position:sticky;bottom:0;display:flex;gap:12px;justify-content:flex-end;padding-top:18px}
 @media(max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}.foot{justify-content:stretch;background:#4a0a1f;padding-block:12px;margin-top:12px}.foot .go{flex:1}}
+.up small{display:block;font:500 14px/1.35 Figtree,sans-serif}
+#garage{padding:0;background:#4a0a1f;display:flex;flex-direction:column}
+.hub{width:100%;max-width:560px;margin:0 auto;padding:var(--t) var(--r) 20px var(--l);flex:1 0 auto}
+.hub header{display:grid;grid-template-columns:44px 76px minmax(0,1fr) auto;gap:10px;align-items:center;margin-bottom:12px}
+.hub header canvas{width:76px;height:76px}.hub h2{font-size:26px}.hub header .bar{margin:6px 0 3px;background:#2d0412}.hub header small{font-size:14px;display:block;line-height:1.2}
+#back{padding:0;min-height:44px;display:grid;place-items:center}
+@media(max-width:380px){.hub header{grid-template-columns:44px 60px minmax(0,1fr) auto;gap:8px}.hub header canvas{width:60px;height:60px}.hub h2{font-size:21px}.hub header small{font-size:13px}}
+.dna{text-align:center}.dna small{color:#ffd257;font:800 13px/1.3 Figtree,sans-serif}
+.lgs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.lgs button{padding:6px 2px 8px;background:#6d1231;color:#fff4e2;box-shadow:none;font-size:15px;display:grid;justify-items:center;gap:2px}.lgs canvas{width:46px;height:46px}.lgs button[aria-pressed=true]{background:#fff4e2;color:#4a0a1f}
+#path{display:grid;gap:10px;position:relative}#path::before{content:"";position:absolute;left:58px;top:30px;bottom:30px;width:14px;border-radius:7px;background:#6d1231}
+.lv{position:relative;margin-left:calc(var(--x)*22px);display:grid;grid-template-columns:62px minmax(0,1fr);gap:14px;align-items:center;text-align:left;padding:7px 14px 7px 7px;border-radius:38px;background:#6d1231;color:#fff4e2;box-shadow:none;font-size:20px;line-height:1.15}
+.lv:hover{background:#86183d}.lv i{width:62px;height:62px;border-radius:50%;display:grid;place-items:center;font:400 28px/1 "Lilita One",sans-serif;color:#fff}.lv canvas{width:50px;height:50px}.lv small{display:block;font:500 14px/1.3 Figtree,sans-serif;margin-top:2px}
+.lv[aria-pressed=true]{background:#fff4e2;color:#4a0a1f}.lv:disabled{opacity:1;background:#5b0d29;color:#d9a0ae}.lv:disabled i{filter:none;opacity:.35}
+#dock{position:sticky;bottom:0;background:#4a0a1f;padding:0 var(--r) max(6px,env(safe-area-inset-bottom,0px)) var(--l)}
+#dock>*{max-width:528px;margin:0 auto}#go{padding:10px 0 12px}#go button{width:100%;font-size:26px;min-height:60px}
+#dock nav{display:grid;grid-template-columns:repeat(4,1fr)}#dock nav button{background:none;box-shadow:none;color:#e7a9b8;font:800 13px/1.2 Figtree,sans-serif;padding:6px 0;display:grid;justify-items:center;gap:3px;border-radius:12px}#dock svg{width:26px;height:26px;fill:currentColor}#dock nav [aria-selected=true]{color:#35e0d0}
+#lnote,#cupn{font-weight:800;margin-bottom:10px}
+#table{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:4px}#table li{display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:8px;background:#6d1231;border-radius:12px;padding:7px 14px;font-weight:800}#table b,#table em{font:400 20px/1 "Lilita One",sans-serif}#table em{color:#ffd257}#table small{font-weight:500;font-size:13px;margin-left:8px;opacity:.85}
+#table .me{background:#35e0d0;color:#06343a}#table .me em{color:#06343a}#table li:nth-child(-n+3):not(.me) b{color:#ffd257}.tiny{font-size:14px;opacity:.9}
+#cups h3{margin:18px 0 8px}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:10px}.five{grid-template-columns:repeat(auto-fill,minmax(98px,1fr))}
+.cup{background:#6d1231;border-radius:16px;padding:12px 8px;text-align:center;line-height:1.25}.cup canvas{width:70px;height:70px;display:block;margin:0 auto 6px}.cup b{display:block;font:400 16px/1.15 "Lilita One",sans-serif}.cup small{font-size:13px}.cup.no{background:#5b0d29}
 .mid .in{max-width:660px;min-height:100%;display:flex;flex-direction:column;justify-content:center}
 .mid .foot{position:static;justify-content:flex-start;flex-wrap:wrap}
 #items{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px 22px;margin:10px 0 22px}
@@ -121,16 +140,21 @@ button:disabled{opacity:.45;cursor:default;transform:none}
  <div id="slots"></div><button id="dash">Dash</button>
 </div>
 
-<section id="garage" class="sheet" hidden><div class="in">
- <div class="head"><h2>Pick your race</h2><div class="dna"><span id="dna">0</span> DNA</div></div>
- <div class="cols"><div><div id="races"></div></div>
- <div><h3>Upgrades</h3><div id="ups"></div><h3>Starting gadget</h3><div id="kit"></div><p id="kitd"></p></div></div>
- <div class="foot"><button id="back">Back</button><button class="go" id="start">Start race</button></div>
-</div></section>
+<section id="garage" class="sheet" hidden><div class="hub">
+ <header><button id="back" aria-label="Back to title"><svg width="20" height="20"><path d="M13 3L5 10l8 7" fill="none" stroke="#4a0a1f" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><canvas id="hb"></canvas>
+  <div><h2 id="hn"></h2><div class="bar"><i id="hbar"></i></div><small id="hp2"></small></div><div class="dna"><span id="dna">0</span><small>DNA</small></div></header>
+ <div id="p-race"><div id="lg1" class="lgs"></div><div id="path"></div></div>
+ <div id="p-league" hidden><div id="lg2" class="lgs"></div><p id="lnote"></p><ol id="table"></ol><p class="tiny">Computer players fill each league. Friends you race with appear here too, with their score from that day.</p></div>
+ <div id="p-lab" hidden><h3>Upgrades</h3><div id="ups"></div><h3>Starting gadget</h3><div id="kit"></div><p id="kitd"></p></div>
+ <div id="p-cups" hidden><p id="cupn"></p><div id="cups"></div></div>
+</div>
+<div id="dock"><div id="go"><button class="go" id="start">Race</button></div>
+ <nav role="tablist"><button role="tab" id="t-race"><svg viewBox="0 0 24 24"><path d="M5 22V3h13l-3 4.500 3 4.500H8v10z"/></svg>Race</button><button role="tab" id="t-league"><svg viewBox="0 0 24 24"><path d="M3 12h5v9H3zM9.500 4h5v17h-5zM16 9h5v12h-5z"/></svg>League</button><button role="tab" id="t-lab"><svg viewBox="0 0 24 24"><path d="M9 2h6v2h-1v5l6 11q1 2-1 2H5q-2 0-1-2L10 9V4H9z"/></svg>Lab</button><button role="tab" id="t-cups"><svg viewBox="0 0 24 24"><path d="M7 2h10v2h4q0 7-5 8-1 2-3 2.500V18h4v4H7v-4h4v-3.500Q9 14 8 12 3 11 3 4h4z"/></svg>Trophies</button></nav></div>
+</section>
 
 <section id="help" class="sheet" hidden><div class="in">
  <div class="head"><h2>How to play</h2><button id="hx">Close</button></div>
- <p style="max-width:66ch;margin-bottom:18px">Race up the tunnel to the egg, then hold on to its surface until you burrow in. Rivals do the same, and a good hit knocks them off. Your blaster aims itself at the nearest rival. Break floating capsules open to get gadgets, which you can carry three at a time.</p>
+ <p style="max-width:66ch;margin-bottom:18px">Race up the tunnel to the egg, then hold on to its surface until you burrow in. Rivals do the same, and a good hit knocks them off. Your blaster aims itself at the nearest rival. Win to earn league points: 500 takes you to Silver, 1100 to Gold and 1800 to Diamond. Break floating capsules open to get gadgets, which you can carry three at a time.</p>
  <dl id="keys"><dt>WASD or arrows</dt><dd>Swim</dd><dt>Space</dt><dd>Fire the enzyme blaster (hold)</dd><dt>Shift</dt><dd>Dash. Ramming a rival mid-dash hurts them</dd><dt>1, 2, 3 or E</dt><dd>Use a gadget</dd><dt>P or Esc</dt><dd>Pause</dd><dt>Touch</dt><dd>Drag anywhere to swim, tap gadgets and Dash. The blaster fires by itself</dd></dl>
  <h3>Weapons, traps and tools</h3><div id="items"></div>
 </div></section>

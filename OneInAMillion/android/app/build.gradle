@@ -1,0 +1,24 @@
+plugins { id 'com.android.application' }
+
+// The game itself lives two folders up; it is copied in at build time so there is only one copy to edit.
+def gameAssets = layout.buildDirectory.dir('gameAssets')
+def copyGame = tasks.register('copyGame', Sync) {
+    from(rootProject.file('..')) { include 'index.html', 'game.js', 'fonts/**' }
+    into gameAssets
+}
+
+android {
+    namespace 'game.oneinamillion'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'game.oneinamillion'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '1.0'
+    }
+    // Test builds share this throwaway key so a new one installs over the old one and keeps progress.
+    signingConfigs { debug { storeFile file('test.keystore'); storePassword 'android'; keyAlias 'androiddebugkey'; keyPassword 'android' } }
+    sourceSets.main.assets.srcDir gameAssets
+}
+tasks.named('preBuild') { dependsOn copyGame }

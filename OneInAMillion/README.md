@@ -14,10 +14,21 @@ It is separate from the Unreal project in this repository.
 | P / Esc | Pause |
 | Touch | Drag to swim, tap Dash and gadgets, blaster is automatic |
 
-- **Five races** with their own hazards: valves, acid pools, white blood cells, mucus and currents.
+- **20 levels in four leagues** (Bronze, Silver, Gold, Diamond). Five tracks with their own hazards, each harder in every league.
+- **League points** decide your league: 500 for Silver, 1100 for Gold, 1800 for Diamond. League tables are filled by computer players, plus friends you have raced.
+- **28 trophies**: a cup per level and eight special ones.
 - **Ten gadgets**: seeker darts, acid spray, nerve zapper, spike mines, mucus slick, fake egg, white cell whistle, turbo tail, bubble shield, tail hook.
 - **Six rival types**: grunt, speeder, gunner, bruiser, trapper and one named ace per race.
 - **DNA** earned from pops and wins buys four upgrades. Progress is kept in the browser's `localStorage`.
+
+## Android app
+
+`android/` wraps the same files in a full-screen, offline app. With the Android SDK installed:
+
+    cd android && ANDROID_HOME=/path/to/sdk gradle assembleDebug
+
+The file is `app/build/outputs/apk/debug/app-debug.apk`. `test.keystore` is a throwaway key for test builds only;
+a store release needs its own private key, kept out of the repository. Friend races are hidden in the app.
 
 ## Racing friends
 
@@ -30,6 +41,6 @@ only their own swimmer, and everything travels as presence through the claude.ai
 
 ## Tuning
 
-Everything is at the top of `game.js`: `RACES` (length, rival count, speed `sp`, damage `dm`, hazards), `ITEMS`, `KINDS` (rival stats), `UPS` and `COST`.
+Everything is at the top of `game.js`: `RACES` (track themes and hazards), `LEAGUES` (point thresholds and rewards), `LEVELS` (how speed, damage, toughness and length grow), `ITEMS`, `KINDS` (rival stats), `UPS` and `COST`.
 
 For automated play-testing, call `oneInAMillion.begin()`, set `oneInAMillion.G.bot = 1`, then call `oneInAMillion.step(1/60)` in a loop.
