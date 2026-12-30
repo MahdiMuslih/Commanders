@@ -1102,10 +1102,10 @@ const INTRO = (() => {
   ];
 
   function ident(s) { // s: seconds since the page opened
-    g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); const k = back((s - .1) / .35); g.save(); g.translate(W / 2, H / 2); g.scale(Z, Z); g.globalAlpha = min(1, (LOGO - s) / .2);
-    if (s > .1) { g.save(); g.translate(0, -62); g.scale(k * (1 + s * .02), k * (1 + s * .02)); g.rotate((1 - min(1, k)) * -.5); if (studio.naturalWidth) g.drawImage(studio, -135, -135, 270, 270); g.restore(); }
-    g.textAlign = 'center'; g.textBaseline = 'alphabetic'; 'Triple M'.split(' ').forEach((w, i) => { const q = back((s - .55 - i * .16) / .2); if (s < .55 + i * .16) return; g.save(); g.translate(i ? 86 : -34, 152); g.scale(q, q); g.font = '66px "Lilita One"'; g.fillStyle = i ? '#22a726' : '#3a2350'; g.fillText(w, 0, 0); g.restore(); });
-    if (s > .87) { g.globalAlpha *= min(1, (s - .87) / .2); g.font = '800 23px Figtree,sans-serif'; g.fillStyle = '#3a2350'; [...'STUDIOS'].forEach((c, i) => g.fillText(c, (i - 3) * 31, 192)); }
+    const T0 = T; T = s; water(RACES[0].pal, s * -60); T = T0; const k = back((s - .1) / .35); g.save(); g.translate(W / 2, H / 2); g.scale(Z, Z); g.globalAlpha = min(1, (LOGO - s) / .2);
+    if (s > .1) { g.save(); g.translate(0, -62); g.scale(k * (1 + s * .02), k * (1 + s * .02)); g.rotate((1 - min(1, k)) * -.5); dot(g, 0, 7, 143, INK); dot(g, 0, 0, 143, INK); if (studio.naturalWidth) g.drawImage(studio, -136, -136, 272, 272); g.restore(); }
+    g.textAlign = 'center'; g.textBaseline = 'alphabetic'; 'Triple M'.split(' ').forEach((w, i) => { const q = back((s - .55 - i * .16) / .2); if (s < .55 + i * .16) return; g.save(); g.translate(i ? 92 : -36, 158); g.scale(q, q); text(w, 0, -20, 68, i ? TEAL : CREAM); g.restore(); });
+    if (s > .87) { g.globalAlpha *= min(1, (s - .87) / .2); [...'STUDIOS'].forEach((c, i) => text(c, (i - 3) * 31, 200, 26, CREAM, 7)); }
     g.restore(); g.globalAlpha = 1; if (s > LOGO - .2) { g.globalAlpha = (s - LOGO + .2) / .2; g.fillStyle = RACES[4].pal[0]; g.fillRect(0, 0, W, H); g.globalAlpha = 1; }
   }
   /* end card for the adverts; in the game the real title screen takes over here */
@@ -1156,7 +1156,7 @@ const INTRO = (() => {
   let start = 0, bus = null; const box = $('intro');
   const now = () => (performance.now() - start) / 1000;
   async function play() {
-    show('intro'); box.hidden = false; start = 0; audio(); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
+    show('intro'); box.hidden = false; start = 0; audio(); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = RACES[0].pal[1]; g.fillRect(0, 0, W, H);
     try { await Promise.race([Promise.all([document.fonts.load('40px "Lilita One"'), document.fonts.load('800 20px Figtree'), studio.decode()]), new Promise(r => setTimeout(r, 1500))]); } catch (e) {} start = performance.now() + LOGO * 1000;
   }
   function frame() {
