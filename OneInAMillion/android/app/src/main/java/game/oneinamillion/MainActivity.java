@@ -23,6 +23,7 @@ public class MainActivity extends Activity {
         s.setTextZoom(100);
         s.setUserAgentString(s.getUserAgentString() + " OneInAMillionApp");
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        web.setBackgroundColor(getColor(R.color.night)); // no white flash before the first frame
         setContentView(web);
         web.loadUrl("file:///android_asset/index.html");
     }

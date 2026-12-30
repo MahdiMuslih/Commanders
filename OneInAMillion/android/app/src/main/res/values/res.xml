@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="icon_bg">#E8506A</color>
+    <color name="night">#100208</color>
     <style name="Game" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@color/icon_bg</item>
+        <item name="android:windowBackground">@color/night</item>
+        <item name="android:windowSplashScreenBackground" tools:targetApi="31" xmlns:tools="http://schemas.android.com/tools">@color/night</item>
         <item name="android:windowLayoutInDisplayCutoutMode" tools:targetApi="28" xmlns:tools="http://schemas.android.com/tools">shortEdges</item>
     </style>
 </resources>

@@ -85,7 +85,7 @@ const buzz = n => { try { if (!save.mute) navigator.vibrate?.(n); } catch (e) {}
 /* ---------- sound ---------- */
 let AC, master, noiseBuf, beat = 0, nextBeat = 0;
 function audio() {
-  if (AC) { if (AC.state === 'suspended') AC.resume(); return; }
+  if (AC) { if (AC.state !== 'running') AC.resume(); return; /* iPhones call it 'interrupted' after a phone call */ }
   try {
     AC = new (window.AudioContext || window.webkitAudioContext)();
     master = AC.createGain(); master.gain.value = save.mute ? 0 : .5; master.connect(AC.destination);

@@ -1,0 +1,50 @@
+name: Fertiz for iPhone
+
+on:
+  workflow_dispatch:
+  push:
+    paths: ["OneInAMillion/ios/**", "OneInAMillion/*.js", "OneInAMillion/index.html", "OneInAMillion/web/**", ".github/workflows/fertiz-ios.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fertiz-ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: OneInAMillion/ios
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build for the simulator
+        run: |
+          xcodebuild -version
+          xcodebuild -project Fertiz.xcodeproj -target Fertiz -configuration Debug -sdk iphonesimulator SYMROOT="$PWD/build" -quiet build
+      - name: Build for iPhones, unsigned
+        run: |
+          xcodebuild -project Fertiz.xcodeproj -target Fertiz -configuration Release -sdk iphoneos SYMROOT="$PWD/build" CODE_SIGNING_ALLOWED=NO -quiet build
+          mkdir -p build/out/Payload && cp -R build/Release-iphoneos/Fertiz.app build/out/Payload/
+          (cd build/out && zip -qry Fertiz-unsigned.ipa Payload && rm -rf Payload && ls -la)
+          plutil -p build/Release-iphoneos/Fertiz.app/Info.plist
+          ls -R build/Release-iphoneos/Fertiz.app/game
+      - name: Play it on a simulated iPhone
+        run: |
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; print([d['udid'] for r,l in json.load(sys.stdin)['devices'].items() if 'iOS' in r for d in l if d['name'].startswith('iPhone 16')][-1])")
+          xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b
+          xcrun simctl install "$ID" build/Debug-iphonesimulator/Fertiz.app
+          export SIMCTL_CHILD_FERTIZ_TEST="$(cat test.js)"
+          xcrun simctl launch --console-pty "$ID" com.triplemstudios.fertiz > build/log.txt 2>&1 &
+          for i in $(seq 1 16); do sleep 4; xcrun simctl io "$ID" screenshot "build/out/$(printf %02d $i).png" 2>/dev/null; if grep -q FERTIZ_ build/log.txt; then break; fi; done
+          for i in $(seq 1 30); do if grep -q FERTIZ_ build/log.txt; then break; fi; sleep 2; done
+          grep FERTIZ_ build/log.txt || { tail -50 build/log.txt; exit 1; }
+          grep -q '"race":{"state":"race"' build/log.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fertiz-iphone
+          path: OneInAMillion/ios/build/out
