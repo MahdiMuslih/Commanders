@@ -1171,6 +1171,7 @@ const INTRO = (() => {
     });
   }
   function frame() {
+    vid.classList.toggle('on', clip && vid.currentTime > 0); // some phones put a play icon on a video that has not started yet
     if (clip) $('isnd').hidden = !vid.muted || !!save.mute || !vid.currentTime; if (!start) return; const s = now(); if (s >= END) { show('title'); G = null; whiteOut = 1; return; }
     if (!bus && AC && AC.state === 'running' && !save.mute) bus = score(s, false);
     $('isnd').hidden = !!bus || save.mute || !AC || s < .3 - LOGO; draw(s); // browsers allow sound only after a tap

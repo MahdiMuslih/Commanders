@@ -77,6 +77,11 @@ videos with an end card, the studio logo and sound:
 
 This needs Playwright and an ffmpeg with libx264.
 
+## Store listing
+
+`store/index.html` holds the texts, answers and steps for the App Store and Google Play, and `store/privacy.html` is the privacy
+policy. Keep both true when the game changes. `node store/shots.js OUTDIR` takes the store pictures from the running game.
+
 ## Tuning
 
 `rules.js` has `LEAGUES` (point thresholds and rewards), `COST` and track lengths. The top of `game.js` has `RACES` (track themes and hazards), `LEVELS` (how speed, damage, toughness and length grow), `ITEMS`, `KINDS` (rival stats), and `UPS`.

@@ -1,9 +1,11 @@
 package game.oneinamillion;
 
 import android.app.Activity;
+import android.graphics.Bitmap;
 import android.os.Bundle;
 import android.view.View;
 import android.view.WindowManager;
+import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 
@@ -22,6 +24,10 @@ public class MainActivity extends Activity {
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setTextZoom(100);
         s.setUserAgentString(s.getUserAgentString() + " OneInAMillionApp");
+        web.setWebChromeClient(new WebChromeClient() {
+            // Android's own picture for a video that has not started is a grey play icon; use an empty one
+            @Override public Bitmap getDefaultVideoPoster() { return Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888); }
+        });
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         web.setBackgroundColor(getColor(R.color.night)); // no white flash before the first frame
         setContentView(web);
