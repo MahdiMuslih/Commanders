@@ -29,7 +29,7 @@ public class MainActivity extends Activity {
             @Override public Bitmap getDefaultVideoPoster() { return Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888); }
         });
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        web.setBackgroundColor(getColor(R.color.night)); // no white flash before the first frame
+        web.setBackgroundColor(getColor(R.color.paper)); // the colour the studio logo opens on
         setContentView(web);
         web.loadUrl("file:///android_asset/index.html");
     }

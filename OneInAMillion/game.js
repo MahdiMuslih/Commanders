@@ -1156,7 +1156,7 @@ const INTRO = (() => {
   let start = 0, bus = null, clip = false; const box = $('intro'), vid = $('studio'); // clip: the studio's own logo video is on screen
   const now = () => (performance.now() - start) / 1000;
   async function play() {
-    show('intro'); box.hidden = false; $('isnd').hidden = true; start = 0; audio(); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = '#100208'; g.fillRect(0, 0, W, H);
+    show('intro'); box.hidden = false; $('isnd').hidden = true; start = 0; audio(); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = '#fcf4e2'; g.fillRect(0, 0, W, H);
     try { await Promise.race([Promise.all([document.fonts.load('40px "Lilita One"'), document.fonts.load('800 20px Figtree'), studio.decode()]), new Promise(r => setTimeout(r, 1500))]); } catch (e) {}
     if (state !== 'intro') return; const shown = await logo(); if (state === 'intro') start = performance.now() + (shown ? 0 : LOGO * 1000);
   }

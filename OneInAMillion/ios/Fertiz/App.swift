@@ -7,7 +7,7 @@ struct FertizApp: App {
         WindowGroup {
             GameView()
                 .ignoresSafeArea()
-                .background(Color("Night").ignoresSafeArea())
+                .background(Color("Paper").ignoresSafeArea())
                 .statusBarHidden()
                 .persistentSystemOverlays(.hidden)
                 .defersSystemGestures(on: .bottom)
@@ -33,8 +33,8 @@ struct GameView: UIViewRepresentable {
         let web = WKWebView(frame: .zero, configuration: config)
         web.navigationDelegate = context.coordinator
         web.isOpaque = false
-        web.backgroundColor = UIColor(named: "Night")
-        web.scrollView.backgroundColor = UIColor(named: "Night")
+        web.backgroundColor = UIColor(named: "Paper")
+        web.scrollView.backgroundColor = UIColor(named: "Paper")
         web.scrollView.contentInsetAdjustmentBehavior = .never
         web.scrollView.bounces = false
         web.allowsLinkPreview = false

@@ -13,10 +13,10 @@ const [, , out = '.', kind = 'vertical', stills] = process.argv, FPS = 60, SIZE 
   await Promise.all([sound, ...Array.from({ length: parts }, async (_, k) => { const p = await open(), f = await run('-f', 'image2pipe', '-framerate', FPS, '-c:v', 'mjpeg', '-i', '-', '-c:v', 'libx264', '-threads', 2, '-preset', 'medium', '-crf', 14, '-vf', 'scale=in_range=full:out_range=tv:out_color_matrix=bt709,format=yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', `${tmp}/${k}.mp4`);
     for (let i = N * k / parts; i < N * (k + 1) / parts; i++) if (!f.stdin.write(await grab(p, i / FPS, .95))) await new Promise(r => f.stdin.once('drain', r)); f.stdin.end(); await f.done; })]);
   fs.writeFileSync(tmp + '/list', Array.from({ length: parts }, (_, k) => `file '${tmp}/${k}.mp4'`).join('\n'));
-  // the studio's logo video signs off after the end card: cropped to fill the width, top and bottom melting into its own dark red
-  const [w, h] = SIZE, lw = Math.ceil(Math.max(w > h ? w : w * 1.65, w > h ? h * 832 / 464 : 0) / 2) * 2, lh = Math.round(lw * 464 / 832 / 2) * 2, FADE = .4, L = 4.7, at = N / FPS - FADE, soft = h > lh ? `255*min(1\\,min(Y\\,H-1-Y)/(H*.14))` : '255';
-  const filter = [`[0:v]fps=${FPS},settb=AVTB,format=yuv420p[film]`, `color=c=gray:s=${lw}x${lh}:r=${FPS},format=gray,trim=end_frame=1,geq=lum=${soft},loop=-1:1:0,trim=duration=${L},setpts=N/${FPS}/TB[mask]`, `[2:v]fps=${FPS},scale=${lw}:${lh}:flags=lanczos,format=yuva420p[big]`, `[big][mask]alphamerge[logo]`,
-    `color=c=0x100208:s=${w}x${h}:r=${FPS}:d=${L}[dark]`, `[dark][logo]overlay=(W-w)/2:(H-h)/2:shortest=1,settb=AVTB,format=yuv420p[end]`, `[film][end]xfade=transition=fade:duration=${FADE}:offset=${at}[v]`,
+  // the studio's logo video signs off after the end card: it is tall enough to fill any of the three shapes
+  const [w, h] = SIZE, FADE = .3, L = 6, at = N / FPS - FADE;
+  const filter = [`[0:v]fps=${FPS},settb=AVTB,format=yuv420p[film]`, `[2:v]fps=${FPS},scale=${w}:${h}:force_original_aspect_ratio=increase:flags=lanczos,crop=${w}:${h},settb=AVTB,format=yuv420p,setsar=1[end]`,
+    `[film][end]xfade=transition=fade:duration=${FADE}:offset=${at}[v]`,
     `[1:a]volume=8dB,alimiter=limit=0.8:level=0:attack=2:release=60,aformat=sample_rates=48000:channel_layouts=stereo[a1]`, `[2:a]aformat=sample_rates=48000:channel_layouts=stereo[a2]`, `[a1][a2]acrossfade=d=${FADE}[a]`].join(';');
   await (await run('-f', 'concat', '-safe', 0, '-i', tmp + '/list', '-f', 's16le', '-ar', 48000, '-ac', 1, '-i', tmp + '/a.raw', '-i', path.resolve(__dirname, '../web/studio.mp4'), '-filter_complex', filter, '-map', '[v]', '-map', '[a]', '-c:v', 'libx264', '-preset', 'medium', '-crf', 19, '-maxrate', '12M', '-bufsize', '24M', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', `${out}/fertiz-${kind}.mp4`)).done; fs.rmSync(tmp, { recursive: true }); await b.close();
 })();
