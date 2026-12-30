@@ -47,7 +47,7 @@ def lut(path, n=33):
     o = np.clip(q + r(q, A) @ w[:len(A)] + np.c_[np.ones(len(q)), q] @ w[len(A):], 0, 1); open(path, 'w').write(f'LUT_3D_SIZE {n}\n' + '\n'.join('%.5f %.5f %.5f' % tuple(c) for c in o))
 lut(OUT + '/game.cube')
 
-pic = ['-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{TALL}', '-r', str(FPS), '-i', '-', '-i', SRC, '-map', '0:v', '-map', '1:a', '-shortest', '-vf', f'lut3d={OUT}/game.cube:interp=tetrahedral,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709']
+pic = ['-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{TALL}', '-r', str(FPS), '-i', '-', '-i', SRC, '-map', '0:v', '-map', '1:a', '-shortest', '-af', 'alimiter=limit=0.7:level=0:attack=1:release=50', '-vf', f'lut3d={OUT}/game.cube:interp=tetrahedral,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709']
 ff = [subprocess.Popen(['ffmpeg', '-v', 'error', '-y', *pic, *a], stdin=subprocess.PIPE) for a in (
     ['-c:v', 'libx264', '-preset', 'slow', '-crf', '21', '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', OUT + '/studio.mp4'],
     ['-c:v', 'libvpx-vp9', '-crf', '33', '-b:v', '0', '-deadline', 'good', '-cpu-used', '3', '-row-mt', '1', '-threads', '4', '-c:a', 'libopus', '-b:a', '128k', OUT + '/studio.webm'])]

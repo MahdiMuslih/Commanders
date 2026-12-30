@@ -14,9 +14,10 @@ const [, , out = '.', kind = 'vertical', stills] = process.argv, FPS = 60, SIZE 
     for (let i = N * k / parts; i < N * (k + 1) / parts; i++) if (!f.stdin.write(await grab(p, i / FPS, .95))) await new Promise(r => f.stdin.once('drain', r)); f.stdin.end(); await f.done; })]);
   fs.writeFileSync(tmp + '/list', Array.from({ length: parts }, (_, k) => `file '${tmp}/${k}.mp4'`).join('\n'));
   // the studio's logo video signs off after the end card: it is tall enough to fill any of the three shapes
-  const [w, h] = SIZE, FADE = .3, L = 6, at = N / FPS - FADE;
+  const [w, h] = SIZE, FADE = .3, L = 5.1, // the last wipe to an empty screen is left out
+     at = N / FPS - FADE;
   const filter = [`[0:v]fps=${FPS},settb=AVTB,format=yuv420p[film]`, `[2:v]fps=${FPS},scale=${w}:${h}:force_original_aspect_ratio=increase:flags=lanczos,crop=${w}:${h},settb=AVTB,format=yuv420p,setsar=1[end]`,
     `[film][end]xfade=transition=fade:duration=${FADE}:offset=${at}[v]`,
-    `[1:a]volume=8dB,alimiter=limit=0.8:level=0:attack=2:release=60,aformat=sample_rates=48000:channel_layouts=stereo[a1]`, `[2:a]aformat=sample_rates=48000:channel_layouts=stereo[a2]`, `[a1][a2]acrossfade=d=${FADE}[a]`].join(';');
-  await (await run('-f', 'concat', '-safe', 0, '-i', tmp + '/list', '-f', 's16le', '-ar', 48000, '-ac', 1, '-i', tmp + '/a.raw', '-i', path.resolve(__dirname, '../web/studio.mp4'), '-filter_complex', filter, '-map', '[v]', '-map', '[a]', '-c:v', 'libx264', '-preset', 'medium', '-crf', 19, '-maxrate', '12M', '-bufsize', '24M', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', `${out}/fertiz-${kind}.mp4`)).done; fs.rmSync(tmp, { recursive: true }); await b.close();
+    `[1:a]volume=8dB,alimiter=limit=0.8:level=0:attack=2:release=60,aformat=sample_rates=48000:channel_layouts=stereo[a1]`, `[2:a]aformat=sample_rates=48000:channel_layouts=stereo,alimiter=limit=0.7:level=0:attack=1:release=50[a2]`, `[a1][a2]acrossfade=d=${FADE}[a]`].join(';');
+  await (await run('-f', 'concat', '-safe', 0, '-i', tmp + '/list', '-f', 's16le', '-ar', 48000, '-ac', 1, '-i', tmp + '/a.raw', '-t', L, '-i', path.resolve(__dirname, '../web/studio.mp4'), '-filter_complex', filter, '-map', '[v]', '-map', '[a]', '-c:v', 'libx264', '-preset', 'medium', '-crf', 19, '-maxrate', '12M', '-bufsize', '24M', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', `${out}/fertiz-${kind}.mp4`)).done; fs.rmSync(tmp, { recursive: true }); await b.close();
 })();
