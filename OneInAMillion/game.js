@@ -1153,20 +1153,31 @@ const INTRO = (() => {
   }
 
   /* ---------- playing it when the game opens ---------- */
-  let start = 0, bus = null; const box = $('intro');
+  let start = 0, bus = null, clip = false; const box = $('intro'), vid = $('studio'); // clip: the studio's own logo video is on screen
   const now = () => (performance.now() - start) / 1000;
   async function play() {
-    show('intro'); box.hidden = false; start = 0; audio(); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = RACES[0].pal[1]; g.fillRect(0, 0, W, H);
-    try { await Promise.race([Promise.all([document.fonts.load('40px "Lilita One"'), document.fonts.load('800 20px Figtree'), studio.decode()]), new Promise(r => setTimeout(r, 1500))]); } catch (e) {} start = performance.now() + LOGO * 1000;
+    show('intro'); box.hidden = false; $('isnd').hidden = true; start = 0; audio(); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = '#100208'; g.fillRect(0, 0, W, H);
+    try { await Promise.race([Promise.all([document.fonts.load('40px "Lilita One"'), document.fonts.load('800 20px Figtree'), studio.decode()]), new Promise(r => setTimeout(r, 1500))]); } catch (e) {}
+    if (state !== 'intro') return; const shown = await logo(); if (state === 'intro') start = performance.now() + (shown ? 0 : LOGO * 1000);
+  }
+  /* The studio's logo video. Resolves true once it has played, or false if this device cannot play it: then ident() is drawn instead. */
+  function logo() {
+    return new Promise(done => {
+      const end = ok => { clearInterval(watch); vid.onended = vid.onerror = null; vid.pause(); vid.hidden = true; clip = false; done(ok); }; let seen = -1, still = 0;
+      const watch = setInterval(() => { if (state !== 'intro') return end(true); if (vid.currentTime !== seen) { seen = vid.currentTime; still = 0; } else if (++still > 7) end(seen > 1); }, 200); // stuck for a second and a half
+      vid.onended = () => end(true); vid.lastElementChild.onerror = vid.onerror = () => end(false);
+      vid.preload = 'auto'; vid.muted = !!save.mute; if (vid.error || vid.networkState === 3) return end(false); if (vid.currentTime) vid.currentTime = 0; vid.hidden = false; clip = true;
+      vid.play().catch(e => { if (e.name === 'NotAllowedError') { vid.muted = true; vid.play().catch(() => end(false)); } }); // no sound before a tap: play it silently
+    });
   }
   function frame() {
-    if (!start) return; const s = now(); if (s >= END) { show('title'); G = null; whiteOut = 1; return; }
+    if (clip) $('isnd').hidden = !vid.muted || !!save.mute || !vid.currentTime; if (!start) return; const s = now(); if (s >= END) { show('title'); G = null; whiteOut = 1; return; }
     if (!bus && AC && AC.state === 'running' && !save.mute) bus = score(s, false);
     $('isnd').hidden = !!bus || save.mute || !AC || s < .3 - LOGO; draw(s); // browsers allow sound only after a tap
   }
   function stop(cut) { box.hidden = true; if (bus && cut) { bus.gain.setTargetAtTime(0, AC.currentTime, .04); } bus = null; }
   const skip = () => { if (state === 'intro') { stop(true); show('title'); } };
-  box.onclick = skip; $('isnd').onclick = e => { e.stopPropagation(); audio(); $('isnd').blur(); }; $('film').onclick = play;
+  box.onclick = skip; $('isnd').onclick = e => { e.stopPropagation(); audio(); vid.muted = false; $('isnd').blur(); }; $('film').onclick = play;
   addEventListener('keydown', e => { if (state === 'intro' && !e.repeat && ['Escape', 'Enter', ' '].includes(e.key) && document.activeElement !== $('isnd')) { e.preventDefault(); skip(); } });
   document.addEventListener('visibilitychange', () => { if (document.hidden) skip(); });
   /* for video/render.js: a still at any time, and the soundtrack rendered into an offline audio context */

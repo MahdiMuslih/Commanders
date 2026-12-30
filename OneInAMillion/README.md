@@ -58,7 +58,7 @@ races, and two tabs on `localhost` connect through `BroadcastChannel`.
 
 ## Opening film and adverts
 
-The film that plays when the game opens is drawn live by `INTRO` in `game.js` (the studio logo, then 16 seconds, tap to skip, replay under How to
+The film that plays when the game opens is drawn live by `INTRO` in `game.js` (the studio's logo video from `web/`, then 16 seconds, tap to skip, replay under How to
 play). It does not start by itself for people whose device asks for reduced motion. The same code renders 20 second advert
 videos with an end card and sound:
 
