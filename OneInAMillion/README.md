@@ -1,4 +1,6 @@
-# One in a Million
+# Fertiz
+
+The folder, app id and storage keys still use the first name, One in a Million, so existing players keep their progress.
 
 A cartoon combat race. You are one swimmer in a swarm, and only the first to burrow into the egg wins.
 It is separate from the Unreal project in this repository.

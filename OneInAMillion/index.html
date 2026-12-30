@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>One in a Million</title>
+<title>Fertiz</title>
 <meta name="claude:search" content="A cartoon combat racing game played in the browser. You steer a tiny swimmer up winding living tunnels, popping rivals with weapons, traps and gadgets, and must be first to burrow into the giant golden egg. Twenty levels across bronze, silver, gold and diamond leagues, with league tables, trophies and an upgrade lab. Made for phones held upright, with touch and keyboard controls, bright hand-drawn canvas art. Up to six invited friends can race live with a room code. Similar to a kart racer with items or a top-down arcade shooter.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="game-server" content="">
@@ -30,13 +30,14 @@ button:disabled{opacity:.45;cursor:default;transform:none}
 [hidden]{display:none!important}
 
 #title{position:fixed;left:max(6vw,var(--l));top:50%;transform:translateY(-50%);width:min(430px,42vw)}
-#title h1{font-size:clamp(46px,7.4vw,96px);line-height:.92;text-shadow:0 5px 0 #4a0a1f}
+#title h1{font-size:clamp(64px,12vw,160px);line-height:.92;text-shadow:0 5px 0 #4a0a1f}
 #title p{margin:18px 0 24px;font-size:18px;line-height:1.45;font-weight:700}
 #title .row{display:flex;gap:12px;flex-wrap:wrap}
 @media(max-aspect-ratio:1/1){
  #title{top:auto;bottom:calc(var(--b) + 12px);transform:none;left:var(--l);right:var(--r);width:auto;text-align:center}
- #title h1{font-size:clamp(46px,14vw,92px)}#title p{margin:12px auto 18px;max-width:34ch;font-size:17px}#title .row{justify-content:center}}
-@media(max-height:480px){#title h1{font-size:44px}#title p{margin:8px 0 12px;font-size:16px}}
+ #title h1{font-size:clamp(64px,25vw,150px)}#title p{margin:12px auto 18px;max-width:34ch;font-size:17px}#title .row{justify-content:center}}
+@media(max-aspect-ratio:1/1) and (max-height:620px){#title p{display:none}#title h1{margin-bottom:16px}}
+@media(max-height:480px){#title h1{font-size:72px}#title p{margin:8px 0 12px;font-size:16px}}
 
 #intro{position:fixed;inset:0;cursor:pointer}#intro button{position:absolute;bottom:var(--b);right:var(--r);background:#4a0a1fcc;color:#fff4e2;box-shadow:none}#intro #isnd{right:auto;left:var(--l)}
 
@@ -135,7 +136,7 @@ button:disabled{opacity:.45;cursor:default;transform:none}
 <div id="intro" hidden><button id="isnd" hidden>Sound on</button><button id="iskip">Skip</button></div>
 
 <section id="title">
- <h1>One in a Million</h1>
+ <h1>Fertiz</h1>
  <p>There is one egg and a whole swarm that wants it. Swim hard, fight dirty, get there first.</p>
  <div class="row"><button class="go" id="play">Dive in</button><button id="friends">Race friends</button><button id="how">How to play</button><button id="acct" hidden>Sign in</button></div>
 </section>

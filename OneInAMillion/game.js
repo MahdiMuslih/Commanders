@@ -50,7 +50,7 @@ const { LEAGUES, COST, CPU, NAMES, MORE, leagueOf, seeded } = RULES; // rules.js
 const COLS = ['#35e0d0', '#ff8ad4', '#ffd257', '#9be15d', '#ff8a3c', '#8fb4ff'];
 
 /* ---------- save ---------- */
-const KEY = 'one-in-a-million';
+const KEY = 'one-in-a-million'; // the game's first name; kept, like the app id and password salt, so nobody loses progress
 let save = { dna: 0, up: { tail: 0, skin: 0, mito: 0, enz: 0 }, open: 1, kit: 'seeker', best: {}, mute: false, name: '' };
 try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) save = { ...save, ...s, up: { ...save.up, ...s.up } }; } catch (e) {}
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} };
@@ -1102,9 +1102,9 @@ const INTRO = (() => {
   /* end card for the adverts; in the game the real title screen takes over here */
   function card(s) {
     const keep = T; T = 3 + s; drawTitle(); T = keep; g.setTransform(dpr, 0, 0, dpr, 0, 0); const land = W > H * 1.2, sq = !land && H < W * 1.3;
-    const u = land ? H / 620 : W / 540, x = land ? W * .27 : W / 2, y = land ? H * .4 : sq ? H * .7 : H * .665; if (sq) { const k = g.createLinearGradient(0, H * .45, 0, H * .72); k.addColorStop(0, '#4a0a2500'); k.addColorStop(1, '#4a0a25'); g.fillStyle = k; g.fillRect(0, H * .45, W, H * .55); }
+    const u = land ? H / 620 : W / 540, x = land ? W * .27 : W / 2, y = land ? H * .4 : sq ? H * .655 : H * .665; if (sq) { const k = g.createLinearGradient(0, H * .45, 0, H * .72); k.addColorStop(0, '#4a0a2500'); k.addColorStop(1, '#4a0a25'); g.fillStyle = k; g.fillRect(0, H * .45, W, H * .55); }
     g.save(); g.translate(x, y); g.scale(u, u); const line = (str, yy, z, at, col) => { const k = back((s - at) / .25); if (s < at) return; g.save(); g.translate(0, yy); g.scale(k, k); text(str, 0, 0, z, col); g.restore(); };
-    if (sq) line('One in a Million', 0, 68, .2, CREAM); else { line('One in a', -42, 92, .2, CREAM); line('Million', 48, 92, .32, GOLD); }
+    line('Fertiz', sq ? -14 : 10, sq ? 112 : 158, .2, CREAM);
     line('Swim hard. Fight dirty.', sq ? 62 : 126, 31, .7, '#fff'); const bs = back((s - 1.1) / .25) * (1 + .03 * sin(max(0, s - 1.4) * 7)); if (s > 1.1) { g.translate(0, sq ? 122 : 200); g.scale(bs, bs); g.fillStyle = INK; g.beginPath(); g.roundRect(-112, -32, 224, 74, 22); g.fill(); g.fillStyle = TEAL; g.beginPath(); g.roundRect(-112, -36, 224, 70, 22); g.fill(); g.font = '37px "Lilita One"'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#06343a'; g.fillText('Play now', 0, 1); g.textBaseline = 'alphabetic'; }
     g.restore(); g.save(); g.translate(land ? W * .93 : W * .6, land ? H * .3 : H * .1); g.scale(u, u); for (let i = 0; i < 26; i++) { const a = h(i) * TAU, q = clamp(s / (1.2 + h(i + 4)), 0, 1), d = 140 + 420 * (1 - (1 - q) ** 2) * (.4 + h(i + 9)); g.globalAlpha = 1 - q; heart(g, cos(a) * d, sin(a) * d + q * 90, 13 + h(i + 2) * 12); } g.restore(); g.globalAlpha = 1;
     veil('#fff8e6', 1 - s / .45);
