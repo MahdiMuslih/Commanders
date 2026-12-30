@@ -1,0 +1,17 @@
+/* Renders the opening film as advert videos: node video/render.js OUTDIR [vertical|wide|square] [stills]
+   Needs Playwright and ffmpeg with libx264. The picture and sound both come from ../game.js. */
+const { chromium } = require('playwright'), { spawn } = require('child_process'), fs = require('fs'), path = require('path');
+const [, , out = '.', kind = 'vertical', stills] = process.argv, FPS = 60, SIZE = { vertical: [1080, 1920], wide: [1920, 1080], square: [1080, 1080] }[kind], run = (...a) => new Promise((ok, no) => { const p = spawn('ffmpeg', ['-v', 'error', '-y', ...a], { stdio: ['pipe', 'inherit', 'inherit'] }); p.done = new Promise((k, n) => p.on('close', c => c ? n(new Error('ffmpeg ' + c)) : k())); ok(p); });
+(async () => {
+  const b = await chromium.launch(), open = async () => { const p = await b.newPage({ viewport: { width: SIZE[0], height: SIZE[1] }, reducedMotion: 'reduce' }); p.on('pageerror', e => { console.error(e.stack); process.exit(1); }); await p.goto('file://' + path.resolve(__dirname, '../index.html')); await p.evaluate(async () => { await document.fonts.load('40px "Lilita One"'); window.F = oneInAMillion.film; }); return p; };
+  const grab = (p, t, q) => p.evaluate(([t, q]) => { return F.still(t).toDataURL('image/jpeg', q).split(',')[1]; }, [t, q]).then(s => Buffer.from(s, 'base64'));
+  if (stills) { const p = await open(); for (const t of stills.split(',').map(Number)) fs.writeFileSync(`${out}/${kind}-${t.toFixed(2).padStart(5, '0')}.jpg`, await grab(p, t, .9)); return b.close(); }
+  const N = await (await open()).evaluate(() => F.FULL) * FPS, parts = 2, tmp = fs.mkdtempSync(path.join(require('os').tmpdir(), 'film-'));
+  const sound = (await open()).evaluate(async () => { // the soundtrack, faster than real time
+    const n = 48000 * F.FULL; const AC = new OfflineAudioContext(1, n, 48000); F.record(AC); const a = (await AC.startRendering()).getChannelData(0); let peak = 0; for (const v of a) peak = Math.max(peak, Math.abs(v)); const k = .89 / peak, o = new Int16Array(n), tail = 48000 * .6;
+    for (let i = 0; i < n; i++) o[i] = a[i] * k * Math.min(1, (n - i) / tail) * 32767; let s = ''; const u = new Uint8Array(o.buffer); for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); return btoa(s); }).then(s => fs.writeFileSync(tmp + '/a.raw', Buffer.from(s, 'base64')));
+  await Promise.all([sound, ...Array.from({ length: parts }, async (_, k) => { const p = await open(), f = await run('-f', 'image2pipe', '-framerate', FPS, '-c:v', 'mjpeg', '-i', '-', '-c:v', 'libx264', '-threads', 2, '-preset', 'medium', '-crf', 19, '-maxrate', '12M', '-bufsize', '24M', '-vf', 'scale=in_range=full:out_range=tv:out_color_matrix=bt709,format=yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', `${tmp}/${k}.mp4`);
+    for (let i = N * k / parts; i < N * (k + 1) / parts; i++) if (!f.stdin.write(await grab(p, i / FPS, .95))) await new Promise(r => f.stdin.once('drain', r)); f.stdin.end(); await f.done; })]);
+  fs.writeFileSync(tmp + '/list', Array.from({ length: parts }, (_, k) => `file '${tmp}/${k}.mp4'`).join('\n'));
+  await (await run('-f', 'concat', '-safe', 0, '-i', tmp + '/list', '-f', 's16le', '-ar', 48000, '-ac', 1, '-i', tmp + '/a.raw', '-c:v', 'copy', '-af', 'volume=8dB,alimiter=limit=0.8:level=0:attack=2:release=60', '-c:a', 'aac', '-b:a', '192k', '-ac', 2, '-shortest', '-movflags', '+faststart', `${out}/one-in-a-million-${kind}.mp4`)).done; fs.rmSync(tmp, { recursive: true }); await b.close();
+})();

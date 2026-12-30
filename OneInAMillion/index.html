@@ -38,6 +38,8 @@ button:disabled{opacity:.45;cursor:default;transform:none}
  #title h1{font-size:clamp(46px,14vw,92px)}#title p{margin:12px auto 18px;max-width:34ch;font-size:17px}#title .row{justify-content:center}}
 @media(max-height:480px){#title h1{font-size:44px}#title p{margin:8px 0 12px;font-size:16px}}
 
+#intro{position:fixed;inset:0;cursor:pointer}#intro button{position:absolute;bottom:var(--b);right:var(--r);background:#4a0a1fcc;color:#fff4e2;box-shadow:none}#intro #isnd{right:auto;left:var(--l)}
+
 #hud{position:fixed;inset:0;pointer-events:none}
 #hud button{pointer-events:auto}
 #place{position:absolute;left:calc(var(--l) + 34px);top:var(--t);line-height:1}
@@ -130,6 +132,8 @@ button:disabled{opacity:.45;cursor:default;transform:none}
 <body>
 <canvas id="c" aria-label="Race view"></canvas>
 
+<div id="intro" hidden><button id="isnd" hidden>Sound on</button><button id="iskip">Skip</button></div>
+
 <section id="title">
  <h1>One in a Million</h1>
  <p>There is one egg and a whole swarm that wants it. Swim hard, fight dirty, get there first.</p>
@@ -158,7 +162,7 @@ button:disabled{opacity:.45;cursor:default;transform:none}
 </section>
 
 <section id="help" class="sheet" hidden><div class="in">
- <div class="head"><h2>How to play</h2><button id="hx">Close</button></div>
+ <div class="head"><h2>How to play</h2><div class="row" style="display:flex;gap:10px"><button id="film">Watch intro</button><button id="hx">Close</button></div></div>
  <p style="max-width:66ch;margin-bottom:18px">Race up the tunnel to the egg, then hold on to its surface until you burrow in. Rivals do the same, and a good hit knocks them off. Your blaster aims itself at the nearest rival. Win to earn league points: 500 takes you to Silver, 1100 to Gold and 1800 to Diamond. Break floating capsules open to get gadgets, which you can carry three at a time.</p>
  <dl id="keys"><dt>WASD or arrows</dt><dd>Swim</dd><dt>Space</dt><dd>Fire the enzyme blaster (hold)</dd><dt>Shift</dt><dd>Dash. Ramming a rival mid-dash hurts them</dd><dt>1, 2, 3 or E</dt><dd>Use a gadget</dd><dt>P or Esc</dt><dd>Pause</dd><dt>Touch</dt><dd>Drag anywhere to swim, tap gadgets and Dash. The blaster fires by itself</dd></dl>
  <h3>Weapons, traps and tools</h3><div id="items"></div>

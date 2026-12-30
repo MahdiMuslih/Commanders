@@ -54,6 +54,17 @@ To deploy from GitHub instead, import the repository in the Cloudflare dashboard
 Without the server the game still plays solo. The published claude.ai page uses the artifact `room` capability for friend
 races, and two tabs on `localhost` connect through `BroadcastChannel`.
 
+## Opening film and adverts
+
+The film that plays when the game opens is drawn live by `INTRO` in `game.js` (16 seconds, tap to skip, replay under How to
+play). It does not start by itself for people whose device asks for reduced motion. The same code renders 20 second advert
+videos with an end card and sound:
+
+    node video/render.js OUTDIR vertical   # 1080x1920, also: wide (1920x1080), square (1080x1080)
+    node video/render.js OUTDIR vertical 1.5,8.2,15   # just stills at these seconds
+
+This needs Playwright and an ffmpeg with libx264.
+
 ## Tuning
 
 `rules.js` has `LEAGUES` (point thresholds and rewards), `COST` and track lengths. The top of `game.js` has `RACES` (track themes and hazards), `LEVELS` (how speed, damage, toughness and length grow), `ITEMS`, `KINDS` (rival stats), and `UPS`.
