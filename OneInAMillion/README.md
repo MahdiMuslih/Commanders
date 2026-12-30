@@ -32,6 +32,16 @@ It is separate from the Unreal project in this repository.
 The file is `app/build/outputs/apk/debug/app-debug.apk`. `test.keystore` is a throwaway key for test builds only;
 a store release needs its own private key, kept out of the repository. Friend races need the server address, see below.
 
+## iPhone and iPad
+
+`ios/Fertiz.xcodeproj` (Xcode 16 or newer, iOS 16 or newer) wraps the same game files, copied in at build time. To run it on
+your own iPhone from a Mac: open the project, choose your Apple account under Signing & Capabilities, plug the phone in and
+press Run. For the App Store or TestFlight, use Product > Archive with a paid Apple Developer account. Set the build setting
+`GAME_SERVER` to the online server's address to turn accounts on.
+
+The workflow `.github/workflows/fertiz-ios.yml` builds the app on GitHub's Macs after each change, plays it on a simulated
+iPhone with `ios/test.js`, and keeps the screenshots and an unsigned `.ipa` as a download.
+
 ## Online server
 
 `server/` is a Cloudflare Worker that hosts the game, accounts, league tables and live race rooms. It fits the free plan.

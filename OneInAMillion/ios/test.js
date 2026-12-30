@@ -9,6 +9,7 @@ try {
   r.fonts = document.fonts.check('20px "Lilita One"'); r.haptics = navigator.vibrate(10); r.title = [$('title').getBoundingClientRect().bottom, innerHeight, innerWidth];
   await sleep(2500); $('play').click(); await sleep(300); $('start').click(); o.G.bot = 1; await sleep(9000); r.race = { state: o.state, seconds: +o.G.t.toFixed(1), swam: Math.round(o.G.me.p) };
   let n = 0; const t = performance.now(); await new Promise(d => { const f = () => ++n < 120 ? requestAnimationFrame(f) : d(); f(); }); r.framesPerSecond = Math.round(120000 / (performance.now() - t));
-  localStorage.setItem('check', 'yes'); r.saves = localStorage.getItem('check') === 'yes' && !!localStorage.getItem('one-in-a-million'); localStorage.removeItem('check');
+  for (let i = 0; i < 60 * 400 && o.state === 'race'; i++) o.step(1 / 60); // fast forward to the end
+  r.result = $('rh').textContent; r.races = o.save.races; await sleep(3000);
 } catch (e) { r.error = String(e); }
 return JSON.stringify(r);
